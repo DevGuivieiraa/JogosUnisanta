@@ -5,7 +5,6 @@ import { useAuth } from '../../context/AuthContext';
 import { useSidebar } from '../../context/SidebarContext';
 import ProfileModal from '../Modals/ProfileModal';
 import { useData } from '../context/DataContext';
-import TorcidaNotificationBell from '../TorcidaNotificationBell';
 import AppNotificationBell from '../AppNotificationBell';
 
 const Header: FC = () => {
@@ -125,7 +124,6 @@ const Header: FC = () => {
                                         setShowProfile(true);
                                     }}
                                 />
-                                <TorcidaNotificationBell />
 
                                 {showAdminShortcut && (
                                     <button
