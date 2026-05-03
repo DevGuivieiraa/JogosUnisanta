@@ -16,6 +16,7 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { DataProvider } from './components/context/DataContext';
 import { SidebarProvider } from './context/SidebarContext';
 import { NotificationProvider } from './components/NotificationContext';
+import { AppNotificationProvider } from './context/AppNotificationContext';
 import Login from './pages/Login';
 import BottomNav from './components/Navigation/BottomNav';
 
@@ -90,7 +91,9 @@ function App() {
         <DataProvider>
           <SidebarProvider>
             <AuthProvider>
-              <AppContent />
+              <AppNotificationProvider>
+                <AppContent />
+              </AppNotificationProvider>
             </AuthProvider>
           </SidebarProvider>
         </DataProvider>

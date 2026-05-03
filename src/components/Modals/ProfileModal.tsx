@@ -1,17 +1,201 @@
 import { type FC, useState, useMemo } from 'react';
-import { X, Trophy, Save, CheckCircle, Zap, User as UserIcon, LogOut } from 'lucide-react';
+import { X, Trophy, Save, CheckCircle, Zap, User as UserIcon, LogOut, Bell } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useData } from '../context/DataContext';
 import { AVAILABLE_COURSES } from '../../data/mockData';
+import { useAppNotifications } from '../../context/AppNotificationContext';
+import type { UserNotifPreferences } from '../../services/appNotificationService';
+
+// ─── Notification Preferences Sub-component ───────────────────────────────────
+
+interface NotifPrefTabProps {
+    preferences: UserNotifPreferences | null;
+    courses: string[];
+    onUpdate: (prefs: Partial<Omit<UserNotifPreferences, 'user_id' | 'updated_at'>>) => Promise<boolean>;
+}
+
+const NOTIF_TYPES: { key: keyof UserNotifPreferences; label: string; desc: string; icon: string }[] = [
+    { key: 'notif_match_day',    label: 'Dia de Partida',      desc: 'Aviso no dia em que há jogo do seu curso',    icon: '🗓️' },
+    { key: 'notif_live_stream',  label: 'Transmissão ao Vivo', desc: 'Alerta quando um jogo relevante vai ao ar',    icon: '📺' },
+    { key: 'notif_general_news', label: 'Notícias Gerais',     desc: 'Novidades publicadas no site',                 icon: '📰' },
+    { key: 'notif_bolao',        label: 'Bolão',               desc: 'Abertura, prazo e resultados do bolão',        icon: '🎯' },
+    { key: 'notif_palpitometro', label: 'Palpitômetro',        desc: 'Atualização de ranking e pontuação',          icon: '⭐' },
+    { key: 'notif_torcida',      label: 'Torcida',             desc: 'Curtidas, comentários e publicações',          icon: '💬' },
+];
+
+const NotificationPreferencesTab: FC<NotifPrefTabProps> = ({ preferences, courses, onUpdate }) => {
+    const [saving, setSaving] = useState(false);
+    const [success, setSuccess] = useState(false);
+    const [localPrefs, setLocalPrefs] = useState<UserNotifPreferences | null>(preferences);
+
+    if (!localPrefs) {
+        return (
+            <div style={{ textAlign: 'center', padding: '40px 20px', color: '#888', fontSize: '13px' }}>
+                Carregando preferências...
+            </div>
+        );
+    }
+
+    const toggle = (key: keyof UserNotifPreferences) => {
+        setLocalPrefs(prev => prev ? { ...prev, [key]: !prev[key as keyof UserNotifPreferences] } : prev);
+    };
+
+    const toggleCourse = (course: string) => {
+        setLocalPrefs(prev => {
+            if (!prev) return prev;
+            const watched = prev.watched_courses.includes(course)
+                ? prev.watched_courses.filter(c => c !== course)
+                : [...prev.watched_courses, course];
+            return { ...prev, watched_courses: watched };
+        });
+    };
+
+    const handleSave = async () => {
+        if (!localPrefs) return;
+        setSaving(true);
+        const { user_id, updated_at, ...rest } = localPrefs;
+        const ok = await onUpdate(rest);
+        setSaving(false);
+        if (ok) {
+            setSuccess(true);
+            setTimeout(() => setSuccess(false), 2500);
+        }
+    };
+
+    const switchStyle = (on: boolean): React.CSSProperties => ({
+        width: '40px',
+        height: '22px',
+        borderRadius: '11px',
+        background: on ? '#e30613' : '#444',
+        position: 'relative',
+        cursor: 'pointer',
+        transition: 'background 0.2s',
+        flexShrink: 0,
+        border: 'none',
+    });
+
+    const knobStyle = (on: boolean): React.CSSProperties => ({
+        position: 'absolute',
+        top: '3px',
+        left: on ? '21px' : '3px',
+        width: '16px',
+        height: '16px',
+        borderRadius: '50%',
+        background: '#fff',
+        transition: 'left 0.2s',
+    });
+
+    return (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+            {/* Toggle types */}
+            <div>
+                <p style={{ fontSize: '11px', fontWeight: 700, color: '#888', textTransform: 'uppercase', marginBottom: '12px' }}>
+                    Tipos de Notificação
+                </p>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                    {NOTIF_TYPES.map(({ key, label, desc, icon }) => (
+                        <div
+                            key={key}
+                            style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '12px',
+                                padding: '12px',
+                                borderRadius: '8px',
+                                background: '#2a2a2a',
+                            }}
+                        >
+                            <span style={{ fontSize: '20px', flexShrink: 0 }}>{icon}</span>
+                            <div style={{ flex: 1 }}>
+                                <div style={{ fontSize: '13px', fontWeight: 700, color: '#fff' }}>{label}</div>
+                                <div style={{ fontSize: '11px', color: '#888', marginTop: '2px' }}>{desc}</div>
+                            </div>
+                            <button
+                                onClick={() => toggle(key)}
+                                style={switchStyle(localPrefs[key] as boolean)}
+                                aria-label={`Alternar ${label}`}
+                            >
+                                <div style={knobStyle(localPrefs[key] as boolean)} />
+                            </button>
+                        </div>
+                    ))}
+                </div>
+            </div>
+
+            {/* Watched courses */}
+            <div>
+                <p style={{ fontSize: '11px', fontWeight: 700, color: '#888', textTransform: 'uppercase', marginBottom: '4px' }}>
+                    Cursos Acompanhados
+                </p>
+                <p style={{ fontSize: '11px', color: '#666', marginBottom: '12px' }}>
+                    Sem seleção = notificações de todos os jogos
+                </p>
+                <div style={{ maxHeight: '180px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                    {courses.map(course => {
+                        const checked = localPrefs.watched_courses.includes(course);
+                        return (
+                            <label
+                                key={course}
+                                style={{
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: '10px',
+                                    padding: '8px 12px',
+                                    borderRadius: '6px',
+                                    cursor: 'pointer',
+                                    background: checked ? 'rgba(227,6,19,0.08)' : 'transparent',
+                                    transition: 'background 0.15s',
+                                }}
+                            >
+                                <input
+                                    type="checkbox"
+                                    checked={checked}
+                                    onChange={() => toggleCourse(course)}
+                                    style={{ accentColor: '#e30613', width: '14px', height: '14px', cursor: 'pointer' }}
+                                />
+                                <span style={{ fontSize: '12px', color: checked ? '#fff' : '#aaa' }}>{course}</span>
+                            </label>
+                        );
+                    })}
+                </div>
+            </div>
+
+            <button
+                onClick={handleSave}
+                disabled={saving}
+                style={{
+                    padding: '14px',
+                    borderRadius: '8px',
+                    background: success ? '#00c853' : '#e30613',
+                    color: '#fff',
+                    fontWeight: 800,
+                    border: 'none',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '8px',
+                    transition: 'background 0.2s',
+                }}
+            >
+                {saving ? 'SALVANDO...' : success ? <><CheckCircle size={16} /> SALVO!</> : <><Save size={16} /> SALVAR PREFERÊNCIAS</>}
+            </button>
+        </div>
+    );
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
 
 interface ProfileModalProps {
     onClose: () => void;
+    initialTab?: 'settings' | 'points' | 'notifications';
 }
 
-const ProfileModal: FC<ProfileModalProps> = ({ onClose }) => {
-    const { matches } = useData();
+const ProfileModal: FC<ProfileModalProps> = ({ onClose, initialTab = 'settings' }) => {
+    const { matches, courses } = useData();
     const { user, updateUser, logout, userPredictions } = useAuth();
-    const [activeTab, setActiveTab] = useState<'settings' | 'points'>('settings');
+    const { preferences, updatePreferences } = useAppNotifications();
+    const [activeTab, setActiveTab] = useState<'settings' | 'points' | 'notifications'>(initialTab);
 
     // Settings state
     const [name, setName] = useState(user?.name || '');
@@ -148,44 +332,32 @@ const ProfileModal: FC<ProfileModalProps> = ({ onClose }) => {
 
                 {/* Tabs */}
                 <div style={{ display: 'flex', borderBottom: '1px solid #333', background: '#222' }}>
-                    <button
-                        onClick={() => setActiveTab('settings')}
-                        style={{
-                            flex: 1,
-                            padding: '15px 0',
-                            background: 'none',
-                            border: 'none',
-                            borderBottom: activeTab === 'settings' ? '2px solid #e30613' : '2px solid transparent',
-                            color: activeTab === 'settings' ? '#fff' : '#888',
-                            fontWeight: 700,
-                            fontSize: '13px',
-                            cursor: 'pointer',
-                            transition: 'all 0.2s'
-                        }}
-                    >
-                        CONFIGURAÇÕES
-                    </button>
-                    <button
-                        onClick={() => setActiveTab('points')}
-                        style={{
-                            flex: 1,
-                            padding: '15px 0',
-                            background: 'none',
-                            border: 'none',
-                            borderBottom: activeTab === 'points' ? '2px solid #e30613' : '2px solid transparent',
-                            color: activeTab === 'points' ? '#fff' : '#888',
-                            fontWeight: 700,
-                            fontSize: '13px',
-                            cursor: 'pointer',
-                            transition: 'all 0.2s',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            gap: '6px'
-                        }}
-                    >
-                        PONTUAÇÃO <Trophy size={14} color={activeTab === 'points' ? '#ffd700' : '#888'} />
-                    </button>
+                    {(['settings', 'points', 'notifications'] as const).map(tab => (
+                        <button
+                            key={tab}
+                            onClick={() => setActiveTab(tab)}
+                            style={{
+                                flex: 1,
+                                padding: '12px 0',
+                                background: 'none',
+                                border: 'none',
+                                borderBottom: activeTab === tab ? '2px solid #e30613' : '2px solid transparent',
+                                color: activeTab === tab ? '#fff' : '#888',
+                                fontWeight: 700,
+                                fontSize: '11px',
+                                cursor: 'pointer',
+                                transition: 'all 0.2s',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                gap: '5px',
+                            }}
+                        >
+                            {tab === 'settings' && 'CONFIG'}
+                            {tab === 'points' && <><Trophy size={12} color={activeTab === 'points' ? '#ffd700' : '#888'} />PONTOS</>}
+                            {tab === 'notifications' && <><Bell size={12} />NOTIF.</>}
+                        </button>
+                    ))}
                 </div>
 
                 {/* Body */}
@@ -270,7 +442,7 @@ const ProfileModal: FC<ProfileModalProps> = ({ onClose }) => {
                                 )}
                             </button>
                         </div>
-                    ) : (
+                    ) : activeTab === 'points' ? (
                         <div style={{ textAlign: 'center', paddingTop: '10px' }}>
                             <div style={{
                                 width: '70px',
@@ -325,6 +497,13 @@ const ProfileModal: FC<ProfileModalProps> = ({ onClose }) => {
                                 </p>
                             </div>
                         </div>
+                    ) : (
+                        /* ── Notifications tab ── */
+                        <NotificationPreferencesTab
+                            preferences={preferences}
+                            courses={courses}
+                            onUpdate={updatePreferences}
+                        />
                     )}
                 </div>
 

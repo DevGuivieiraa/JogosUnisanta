@@ -6,6 +6,7 @@ import { useSidebar } from '../../context/SidebarContext';
 import ProfileModal from '../Modals/ProfileModal';
 import { useData } from '../context/DataContext';
 import TorcidaNotificationBell from '../TorcidaNotificationBell';
+import AppNotificationBell from '../AppNotificationBell';
 
 const Header: FC = () => {
     const { user, openLoginModal, userPredictions } = useAuth();
@@ -14,6 +15,7 @@ const Header: FC = () => {
     const location = useLocation();
     const navigate = useNavigate();
     const [showProfile, setShowProfile] = useState(false);
+    const [showProfileOnNotifTab, setShowProfileOnNotifTab] = useState(false);
     const showAdminShortcut = (user?.role === 'superadmin' || user?.role === 'admin') && location.pathname !== '/';
 
     const isActive = (path: string) => location.pathname === path;
@@ -117,6 +119,12 @@ const Header: FC = () => {
                                     <Trophy size={14} /> {totalPoints} {totalPoints === 1 ? 'pt' : 'pts'}
                                 </div>
 
+                                <AppNotificationBell
+                                    onOpenPreferences={() => {
+                                        setShowProfileOnNotifTab(true);
+                                        setShowProfile(true);
+                                    }}
+                                />
                                 <TorcidaNotificationBell />
 
                                 {showAdminShortcut && (
@@ -186,7 +194,12 @@ const Header: FC = () => {
                     )}
                 </div>
             </header>
-            {showProfile && <ProfileModal onClose={() => setShowProfile(false)} />}
+            {showProfile && (
+                <ProfileModal
+                    onClose={() => { setShowProfile(false); setShowProfileOnNotifTab(false); }}
+                    initialTab={showProfileOnNotifTab ? 'notifications' : 'settings'}
+                />
+            )}
         </>
     );
 };
