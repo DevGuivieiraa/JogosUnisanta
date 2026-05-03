@@ -1806,7 +1806,7 @@ const AdminDashboard: React.FC = () => {
                                         <p style={{ fontSize: '13px', color: 'var(--text-secondary)', margin: '2px 0 0 0' }}>Edite os pontos para atualizar o ranking público em tempo real</p>
                                     </div>
                                 </div>
-                                <div style={{ display: 'flex', gap: '10px' }}>
+                                <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
                                     <button
                                         onClick={() => {
                                             if (window.confirm("Tem certeza que deseja zerar a pontuação de todos os cursos? Esta ação é irreversível e atualizará o ranking em tempo real.")) {
@@ -1818,15 +1818,16 @@ const AdminDashboard: React.FC = () => {
                                             background: 'transparent',
                                             color: '#ff4444',
                                             border: '1px solid #ff4444',
-                                            padding: '8px 16px',
+                                            padding: '8px 14px',
                                             borderRadius: '6px',
-                                            fontSize: '13px',
+                                            fontSize: '12px',
                                             fontWeight: 700,
                                             display: 'flex',
                                             alignItems: 'center',
-                                            gap: '8px',
+                                            gap: '6px',
                                             cursor: 'pointer',
-                                            transition: 'all 0.2s'
+                                            transition: 'all 0.2s',
+                                            whiteSpace: 'nowrap'
                                         }}
                                         onMouseOver={e => {
                                             e.currentTarget.style.background = 'rgba(255, 68, 68, 0.1)';
@@ -1835,8 +1836,8 @@ const AdminDashboard: React.FC = () => {
                                             e.currentTarget.style.background = 'transparent';
                                         }}
                                     >
-                                        <Trash2 size={16} />
-                                        Zerar Pontuação
+                                        <Trash2 size={14} />
+                                        <span style={{ display: 'inline' }}>Zerar Pontuação</span>
                                     </button>
                                 </div>
                             </div>
@@ -1845,10 +1846,10 @@ const AdminDashboard: React.FC = () => {
                                 <table className="admin-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
                                     <thead>
                                         <tr style={{ textAlign: 'left', color: 'var(--text-secondary)', borderBottom: '1px solid var(--border-color)', backgroundColor: 'var(--bg-hover)' }}>
-                                            <th style={{ padding: '14px 16px', fontWeight: 600, width: '60px' }}>POS</th>
-                                            <th style={{ padding: '14px 16px', fontWeight: 600 }}>ATLÉTICA / CURSO</th>
-                                            <th style={{ padding: '14px 16px', fontWeight: 600, width: '140px', textAlign: 'center' }}>PONTOS</th>
-                                            <th style={{ padding: '14px 16px', fontWeight: 600, width: '100px', textAlign: 'center' }}>AÇÃO</th>
+                                            <th style={{ padding: '14px 8px', fontWeight: 600, width: '50px' }}>POS</th>
+                                            <th style={{ padding: '14px 12px', fontWeight: 600 }}>ATLÉTICA / CURSO</th>
+                                            <th style={{ padding: '14px 8px', fontWeight: 600, width: '80px', textAlign: 'center' }}>PONTOS</th>
+                                            <th style={{ padding: '14px 8px', fontWeight: 600, width: '80px', textAlign: 'center' }}>AÇÃO</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -1866,15 +1867,15 @@ const AdminDashboard: React.FC = () => {
                                                     borderBottom: '1px solid var(--border-color)',
                                                     background: isTop3 ? `linear-gradient(90deg, ${highlightColor}12 0%, transparent 100%)` : 'transparent'
                                                 }}>
-                                                    <td style={{ padding: '12px 16px' }}>
+                                                    <td style={{ padding: '12px 8px' }}>
                                                         <div style={{
-                                                            width: '30px',
-                                                            height: '30px',
-                                                            borderRadius: '8px',
+                                                            width: '28px',
+                                                            height: '28px',
+                                                            borderRadius: '6px',
                                                             display: 'flex',
                                                             alignItems: 'center',
                                                             justifyContent: 'center',
-                                                            fontSize: '13px',
+                                                            fontSize: '12px',
                                                             fontWeight: 800,
                                                             background: highlightColor || 'var(--bg-hover)',
                                                             color: isTop3 ? '#000' : 'var(--text-secondary)'
@@ -1882,27 +1883,27 @@ const AdminDashboard: React.FC = () => {
                                                             {ranking.findIndex(e => e.course === entry.course) + 1}
                                                         </div>
                                                     </td>
-                                                    <td style={{ padding: '12px 16px' }}>
-                                                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                                                    <td style={{ padding: '12px 12px' }}>
+                                                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                                                             {emblemUrl ? (
                                                                 <img
                                                                     src={emblemUrl}
                                                                     alt={courseName}
-                                                                    style={{ width: '32px', height: '32px', objectFit: 'contain', borderRadius: '6px' }}
+                                                                    style={{ width: '28px', height: '28px', objectFit: 'contain', borderRadius: '6px', flexShrink: 0 }}
                                                                     onError={(e) => { e.currentTarget.style.display = 'none'; }}
                                                                 />
                                                             ) : (
-                                                                <div style={{ width: '32px', height: '32px', background: 'rgba(255,255,255,0.05)', borderRadius: '6px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '18px' }}>
+                                                                <div style={{ width: '28px', height: '28px', background: 'rgba(255,255,255,0.05)', borderRadius: '6px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '16px', flexShrink: 0 }}>
                                                                     {courseIcon}
                                                                 </div>
                                                             )}
-                                                            <div>
-                                                                <div style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '14px' }}>{courseName}</div>
-                                                                <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>{institution}</div>
+                                                            <div style={{ minWidth: 0 }}>
+                                                                <div style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '13px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{courseName}</div>
+                                                                <div style={{ fontSize: '11px', color: 'var(--text-secondary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{institution}</div>
                                                             </div>
                                                         </div>
                                                     </td>
-                                                    <td style={{ padding: '12px 16px', textAlign: 'center' }}>
+                                                    <td style={{ padding: '12px 8px', textAlign: 'center' }}>
                                                         {isEditing ? (
                                                             <input
                                                                 type="number"
@@ -1919,27 +1920,27 @@ const AdminDashboard: React.FC = () => {
                                                                     if (e.key === 'Escape') setEditingCourse(null);
                                                                 }}
                                                                 style={{
-                                                                    width: '80px',
-                                                                    padding: '8px 10px',
+                                                                    width: '60px',
+                                                                    padding: '6px 8px',
                                                                     background: '#2a2a2a',
                                                                     border: '2px solid var(--accent-color)',
                                                                     borderRadius: '6px',
                                                                     color: '#fff',
                                                                     textAlign: 'center',
-                                                                    fontSize: '16px',
+                                                                    fontSize: '14px',
                                                                     fontWeight: 800,
                                                                     outline: 'none'
                                                                 }}
                                                             />
                                                         ) : (
-                                                            <span style={{ fontSize: '16px', fontWeight: 800, color: isTop3 ? (highlightColor as string) : 'var(--text-primary)' }}>
+                                                            <span style={{ fontSize: '14px', fontWeight: 800, color: isTop3 ? (highlightColor as string) : 'var(--text-primary)' }}>
                                                                 {entry.points}
                                                             </span>
                                                         )}
                                                     </td>
-                                                    <td style={{ padding: '12px 16px', textAlign: 'center' }}>
+                                                    <td style={{ padding: '12px 8px', textAlign: 'center' }}>
                                                         {isEditing ? (
-                                                            <div style={{ display: 'flex', gap: '6px', justifyContent: 'center' }}>
+                                                            <div style={{ display: 'flex', gap: '4px', justifyContent: 'center', flexWrap: 'wrap' }}>
                                                                 <button
                                                                     onClick={() => {
                                                                         updateRankingPoints(entry.course, editValue);
@@ -1950,20 +1951,20 @@ const AdminDashboard: React.FC = () => {
                                                                         background: 'var(--accent-color)',
                                                                         color: 'white',
                                                                         border: 'none',
-                                                                        padding: '6px 12px',
+                                                                        padding: '6px 10px',
                                                                         borderRadius: '6px',
                                                                         cursor: 'pointer',
                                                                         display: 'flex',
                                                                         alignItems: 'center',
                                                                         gap: '4px',
-                                                                        fontSize: '12px',
+                                                                        fontSize: '11px',
                                                                         fontWeight: 700,
                                                                         transition: 'background 0.2s'
                                                                     }}
                                                                     onMouseOver={e => e.currentTarget.style.background = '#c10510'}
                                                                     onMouseOut={e => e.currentTarget.style.background = 'var(--accent-color)'}
                                                                 >
-                                                                    <Check size={14} /> Salvar
+                                                                    <Check size={12} />
                                                                 </button>
                                                                 <button
                                                                     onClick={() => setEditingCourse(null)}
@@ -1974,7 +1975,7 @@ const AdminDashboard: React.FC = () => {
                                                                         padding: '6px 10px',
                                                                         borderRadius: '6px',
                                                                         cursor: 'pointer',
-                                                                        fontSize: '12px',
+                                                                        fontSize: '11px',
                                                                         fontWeight: 600
                                                                     }}
                                                                 >
@@ -1991,13 +1992,13 @@ const AdminDashboard: React.FC = () => {
                                                                     background: 'transparent',
                                                                     border: '1px solid var(--border-color)',
                                                                     color: 'var(--text-secondary)',
-                                                                    padding: '6px 12px',
+                                                                    padding: '6px 10px',
                                                                     borderRadius: '6px',
                                                                     cursor: 'pointer',
                                                                     display: 'inline-flex',
                                                                     alignItems: 'center',
-                                                                    gap: '5px',
-                                                                    fontSize: '12px',
+                                                                    gap: '4px',
+                                                                    fontSize: '11px',
                                                                     fontWeight: 600,
                                                                     transition: 'all 0.2s'
                                                                 }}
@@ -2012,7 +2013,7 @@ const AdminDashboard: React.FC = () => {
                                                                     e.currentTarget.style.background = 'transparent';
                                                                 }}
                                                             >
-                                                                <Edit3 size={13} /> Editar
+                                                                <Edit3 size={12} />
                                                             </button>
                                                         )}
                                                     </td>
@@ -2673,16 +2674,9 @@ const AdminDashboard: React.FC = () => {
                             <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '6px' }}>Modalidade Principal *</label>
                             <select style={inputStyle} value={newAthleteForm.sport} onChange={e => setNewAthleteForm({ ...newAthleteForm, sport: e.target.value })}>
                                 <option value="">Selecione a Modalidade...</option>
-                                <option value="Futsal">Futsal</option>
-                                <option value="Futebol Society">Futebol Society</option>
-                                <option value="Handebol">Handebol</option>
-                                <option value="Vôlei">Vôlei</option>
-                                <option value="Natação">Natação</option>
-                                <option value="Tênis de Mesa">Tênis de Mesa</option>
-                                <option value="Futevôlei">Futevôlei</option>
-                                <option value="Beach Tennis">Beach Tennis</option>
-                                <option value="Vôlei de Praia">Vôlei de Praia</option>
-                                <option value="Basquete 3x3">Basquete 3x3</option>
+                                {AVAILABLE_SPORTS.map(sport => (
+                                    <option key={sport} value={sport}>{sport}</option>
+                                ))}
                             </select>
                         </div>
 
@@ -2884,5 +2878,52 @@ const modalButtonStyle = {
     fontWeight: 700,
     cursor: 'pointer'
 };
+
+// Adicionar estilos responsivos para mobile
+const styleSheet = document.createElement("style");
+styleSheet.textContent = `
+    @media (max-width: 768px) {
+        .admin-section-header {
+            flex-direction: column !important;
+            align-items: flex-start !important;
+            gap: 15px !important;
+        }
+        
+        .admin-table th,
+        .admin-table td {
+            padding: 10px 6px !important;
+        }
+        
+        .admin-table-wrap {
+            overflow-x: visible !important;
+        }
+    }
+    
+    @media (max-width: 480px) {
+        .admin-section-header button span {
+            display: none !important;
+        }
+        
+        .admin-table th:first-child,
+        .admin-table td:first-child {
+            width: 40px !important;
+            padding: 8px 4px !important;
+        }
+        
+        .admin-table th:nth-child(3),
+        .admin-table td:nth-child(3) {
+            width: 60px !important;
+        }
+        
+        .admin-table th:nth-child(4),
+        .admin-table td:nth-child(4) {
+            width: 50px !important;
+        }
+    }
+`;
+if (!document.head.querySelector('style[data-admin-responsive]')) {
+    styleSheet.setAttribute('data-admin-responsive', 'true');
+    document.head.appendChild(styleSheet);
+}
 
 export default AdminDashboard;

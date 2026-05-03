@@ -34,6 +34,7 @@ const Participants: FC = () => {
     const [selectedSport, setSelectedSport] = useState('Todos');
     const [selectedCourse, setSelectedCourse] = useState('Todos');
     const [selectedInstitution, setSelectedInstitution] = useState('Todas');
+    const [selectedGender, setSelectedGender] = useState('Todos');
 
     // Context Data
     const { courses, athletes, customEmblems } = useData();
@@ -62,9 +63,17 @@ const Participants: FC = () => {
             const instMatch = selectedInstitution === 'Todas' ||
                 athlete.institution.toLowerCase().includes(selectedInstitution.toLowerCase());
 
-            return nameMatch && sportMatch && courseMatch && instMatch;
-        }).sort((a, b) => `${a.firstName} ${a.lastName}`.localeCompare(`${b.firstName} ${b.lastName}`));
-    }, [searchTerm, selectedSport, selectedCourse, selectedInstitution, athletes]);
+            // Handle gender filtering
+            const genderMatch = selectedGender === 'Todos' || athlete.sex === selectedGender;
+
+            return nameMatch && sportMatch && courseMatch && instMatch && genderMatch;
+        }).sort((a, b) => {
+            // Ordenar por curso primeiro, depois por nome
+            const courseCompare = a.course.localeCompare(b.course);
+            if (courseCompare !== 0) return courseCompare;
+            return `${a.firstName} ${a.lastName}`.localeCompare(`${b.firstName} ${b.lastName}`);
+        });
+    }, [searchTerm, selectedSport, selectedCourse, selectedInstitution, selectedGender, athletes]);
 
     const filteredCourses = useMemo(() => {
         return courses.filter(course => {
@@ -285,7 +294,7 @@ const Participants: FC = () => {
                                             </div>
                                         )}
                                         <div>
-                                            <div style={{ fontSize: '16px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                                            <div style={{ fontSize: '16px', fontWeight: 700, color: 'var(--text-primary)', wordBreak: 'keep-all', hyphens: 'none', WebkitHyphens: 'none', overflowWrap: 'normal' }}>
                                                 {name}
                                             </div>
                                             <div style={{ fontSize: '13px', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '4px', marginTop: '4px' }}>
@@ -360,6 +369,22 @@ const Participants: FC = () => {
                                         <option key={inst} value={inst}>{inst}</option>
                                     ))}
                                 </select>
+                                <select
+                                    value={selectedGender}
+                                    onChange={(e) => setSelectedGender(e.target.value)}
+                                    style={{
+                                        padding: '12px 15px',
+                                        background: 'var(--bg-main)',
+                                        border: '1px solid var(--border-color)',
+                                        borderRadius: '8px',
+                                        color: 'var(--text-primary)',
+                                        flex: '1 1 200px'
+                                    }}
+                                >
+                                    <option value="Todos">Todos os Gêneros</option>
+                                    <option value="Masculino">Masculino</option>
+                                    <option value="Feminino">Feminino</option>
+                                </select>
                             </div>
 
                             <div style={{
@@ -429,6 +454,14 @@ const Participants: FC = () => {
                     border-color: var(--accent-color);
                     background: var(--bg-hover);
                     box-shadow: 0 10px 30px rgba(227, 6, 19, 0.1);
+                }
+                
+                /* Prevent hyphenation globally */
+                * {
+                    hyphens: none !important;
+                    -webkit-hyphens: none !important;
+                    -moz-hyphens: none !important;
+                    -ms-hyphens: none !important;
                 }
             `}</style>
             {showRanking && <RankingModal onClose={() => setShowRanking(false)} />}

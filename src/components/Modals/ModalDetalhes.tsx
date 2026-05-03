@@ -128,7 +128,11 @@ const ModalDetalhes: FC<ModalDetalhesProps> = ({ isOpen, onClose, courseData }) 
                             fontWeight: 800,
                             color: '#fff',
                             marginBottom: '8px',
-                            lineHeight: 1.2
+                            lineHeight: 1.2,
+                            wordBreak: 'keep-all',
+                            hyphens: 'none',
+                            WebkitHyphens: 'none',
+                            overflowWrap: 'normal'
                         }}>
                             {courseData.name}
                         </h2>
@@ -234,6 +238,14 @@ const ModalDetalhes: FC<ModalDetalhesProps> = ({ isOpen, onClose, courseData }) 
                 @keyframes slideUp {
                     from { opacity: 0; transform: translateY(20px) scale(0.95); }
                     to { opacity: 1; transform: translateY(0) scale(1); }
+                }
+                
+                /* Prevent hyphenation globally in modal */
+                h2, h3, h4, h5, h6, p, span, div {
+                    hyphens: none !important;
+                    -webkit-hyphens: none !important;
+                    -moz-hyphens: none !important;
+                    -ms-hyphens: none !important;
                 }
                 
                 /* Mobile adjustments for participant badge */

@@ -194,6 +194,10 @@ const ModalitiesModal: FC<ModalitiesModalProps> = ({ isOpen, onClose, onSelectSp
                     color: '#fff',
                     textAlign: 'center',
                     lineHeight: '1.2',
+                    wordBreak: 'keep-all',
+                    hyphens: 'none',
+                    WebkitHyphens: 'none',
+                    overflowWrap: 'normal',
                   }}
                 >
                   {sport.name}
@@ -235,6 +239,15 @@ const ModalitiesModal: FC<ModalitiesModalProps> = ({ isOpen, onClose, onSelectSp
           background: rgba(227, 6, 19, 0.7);
         }
         
+        .custom-scrollbar > div button > div:last-child {
+          hyphens: none !important;
+          -webkit-hyphens: none !important;
+          -moz-hyphens: none !important;
+          -ms-hyphens: none !important;
+          word-break: keep-all !important;
+          overflow-wrap: normal !important;
+        }
+        
         @media (max-width: 600px) {
           .custom-scrollbar > div {
             grid-template-columns: repeat(4, 1fr) !important;
@@ -252,6 +265,7 @@ const ModalitiesModal: FC<ModalitiesModalProps> = ({ isOpen, onClose, onSelectSp
           
           .custom-scrollbar > div button > div:last-child {
             font-size: 10px !important;
+            line-height: 1.1 !important;
           }
         }
         
@@ -272,6 +286,7 @@ const ModalitiesModal: FC<ModalitiesModalProps> = ({ isOpen, onClose, onSelectSp
           
           .custom-scrollbar > div button > div:last-child {
             font-size: 9px !important;
+            line-height: 1.1 !important;
           }
         }
       `}</style>
