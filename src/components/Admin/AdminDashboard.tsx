@@ -62,6 +62,7 @@ const NORMALIZE_COURSE_MAP: Record<string, string> = {
   "TEC. INF.": "Tec. Inf.",
   "TEC INF": "Tec. Inf.",
   "TEC INFO": "Tec. Inf.",
+  "TECNO INFO": "Tec. Inf.",
   "ANAL. SIST.": "Análise de Sistemas",
   "ANALIS. SIST.": "Análise de Sistemas",
   "ANALIS SIST": "Análise de Sistemas",
@@ -802,8 +803,13 @@ const AdminDashboard: React.FC = () => {
 
     const pendingResults = matches.filter(m => m.scoreA === 0 && m.scoreB === 0 && m.status !== 'finished').length;
 
+    // Função para formatar números com vírgulas (ex: 1240 -> 1,240)
+    const formatNumber = (num: number): string => {
+        return num.toLocaleString('pt-BR');
+    };
+
     const stats = [
-        { label: 'Total Atletas', value: '1,240', icon: <Users size={20} />, color: '#3b82f6', type: 'athletes' },
+        { label: 'Total Atletas', value: formatNumber(athletesList.length), icon: <Users size={20} />, color: '#3b82f6', type: 'athletes' },
         { label: 'Partidas Hoje', value: matches.filter(m => m.status === 'live').length.toString(), icon: <Trophy size={20} />, color: '#ef4444', type: 'matches' },
         { label: 'Cursos Inscritos', value: coursesList.length.toString(), icon: <BookOpen size={20} />, color: '#10b981', type: 'courses' },
         { label: 'Resultados Pendentes', value: pendingResults.toString(), icon: <PlusCircle size={20} />, color: '#f59e0b', type: 'pending' },
@@ -1601,7 +1607,12 @@ const AdminDashboard: React.FC = () => {
                                                 courseSearch === '' || 
                                                 athlete.course === courseSearch
                                             )
-                                            .sort((a, b) => `${a.firstName} ${a.lastName}`.localeCompare(`${b.firstName} ${b.lastName}`))
+                                            .sort((a, b) => {
+                                                // Ordenar por curso primeiro, depois por nome
+                                                const courseCompare = a.course.localeCompare(b.course);
+                                                if (courseCompare !== 0) return courseCompare;
+                                                return `${a.firstName} ${a.lastName}`.localeCompare(`${b.firstName} ${b.lastName}`);
+                                            })
                                             .map((athlete) => (
                                             <div key={athlete.id} style={{
                                                 display: 'flex',
@@ -1627,7 +1638,13 @@ const AdminDashboard: React.FC = () => {
                                                 <div style={{ flex: 1 }}>
                                                     <div style={{ fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)' }}>{athlete.firstName} {athlete.lastName}</div>
                                                     <div style={{ fontSize: '13px', color: 'var(--text-secondary)', marginTop: '2px' }}>{athlete.course} - {athlete.institution}</div>
-                                                    <div style={{ fontSize: '12px', color: 'var(--accent-color)', fontWeight: 600, marginTop: '4px' }}>{athlete.sports[0]}</div>
+                                                    <div style={{ fontSize: '12px', color: 'var(--accent-color)', fontWeight: 600, marginTop: '4px', display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
+                                                        {athlete.sports.map((sport, idx) => (
+                                                            <span key={idx}>
+                                                                {sport}{idx < athlete.sports.length - 1 ? ', ' : ''}
+                                                            </span>
+                                                        ))}
+                                                    </div>
                                                 </div>
                                                 <button
                                                     onClick={() => handleDeleteAthlete(athlete.id, `${athlete.firstName} ${athlete.lastName}`)}

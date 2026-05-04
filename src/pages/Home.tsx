@@ -9,7 +9,6 @@ import RankingModal from '../components/Modals/RankingModal';
 import Login from './Login';
 import AdminDashboard from '../components/Admin/AdminDashboard';
 import { mockNews, type Match } from '../data/mockData';
-import Countdown from '../components/Layout/Countdown';
 import { useAuth } from '../context/AuthContext';
 import { useData } from '../components/context/DataContext';
 import {
@@ -378,7 +377,6 @@ const Home: React.FC = () => {
                                     </Link>
                                 </div>
                             )}
-                            <Countdown />
 
                             <div className="premium-card" style={{ padding: '20px' }}>
                                 <h3 style={{ fontSize: '14px', marginBottom: '15px' }}>DESTAQUES DO DIA</h3>

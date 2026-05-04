@@ -43,9 +43,6 @@ const MatchModal: FC<MatchModalProps> = ({ match: initialMatch, onClose }) => {
   const [isMvpVotingActive, setIsMvpVotingActive] = useState(false);
   const [mvpVotingSecondsRemaining, setMvpVotingSecondsRemaining] = useState(60);
   const attemptedMvpSeedMatchIdsRef = useRef<Set<string>>(new Set());
-  
-  // Estado para animação de gol/ponto
-  const [scoreFlashTeam, setScoreFlashTeam] = useState<'A' | 'B' | null>(null);
 
   // ── Timer ao vivo sincronizado com o admin ───────────────────────────────
   // Estratégia:
@@ -183,23 +180,6 @@ const MatchModal: FC<MatchModalProps> = ({ match: initialMatch, onClose }) => {
     return () => clearInterval(syncInterval);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentMatch.status, timerPaused, liveTimerSeconds]);
-
-  // Detectar mudança no placar e ativar animação
-  const prevScoreRef = useRef({ scoreA: currentMatch.scoreA, scoreB: currentMatch.scoreB });
-  useEffect(() => {
-    const prevScoreA = prevScoreRef.current.scoreA;
-    const prevScoreB = prevScoreRef.current.scoreB;
-    
-    if (currentMatch.scoreA > prevScoreA) {
-      setScoreFlashTeam('A');
-      setTimeout(() => setScoreFlashTeam(null), 4000);
-    } else if (currentMatch.scoreB > prevScoreB) {
-      setScoreFlashTeam('B');
-      setTimeout(() => setScoreFlashTeam(null), 4000);
-    }
-    
-    prevScoreRef.current = { scoreA: currentMatch.scoreA, scoreB: currentMatch.scoreB };
-  }, [currentMatch.scoreA, currentMatch.scoreB]);
 
   const formatLiveTimer = (totalSeconds: number): string => {
     const m = Math.floor(totalSeconds / 60);
@@ -1502,7 +1482,7 @@ const MatchModal: FC<MatchModalProps> = ({ match: initialMatch, onClose }) => {
                           flexWrap: "nowrap",
                         }}
                       >
-                        <span className={scoreFlashTeam === 'A' ? 'score-flash-red' : ''}>
+                        <span>
                           {isBeachTennis
                             ? beachLiveState.setsA
                             : currentMatch.scoreA}
@@ -1516,7 +1496,7 @@ const MatchModal: FC<MatchModalProps> = ({ match: initialMatch, onClose }) => {
                         >
                           X
                         </span>
-                        <span className={scoreFlashTeam === 'B' ? 'score-flash-red' : ''}>
+                        <span>
                           {isBeachTennis
                             ? beachLiveState.setsB
                             : currentMatch.scoreB}
@@ -2759,19 +2739,9 @@ const MatchModal: FC<MatchModalProps> = ({ match: initialMatch, onClose }) => {
             to { transform: translateY(0); opacity: 1; }
         }
         
-        @keyframes scoreFlashRed {
-            0%, 100% { color: var(--text-primary); }
-            25%, 75% { color: #ef4444; text-shadow: 0 0 20px rgba(239, 68, 68, 0.8); }
-            50% { color: #dc2626; text-shadow: 0 0 30px rgba(220, 38, 38, 1); }
-        }
-        
         @keyframes livePulse {
             0%, 100% { opacity: 1; }
             50% { opacity: 0.6; }
-        }
-        
-        .score-flash-red {
-            animation: scoreFlashRed 0.5s ease-in-out 8;
         }
         
         .custom-scrollbar::-webkit-scrollbar {

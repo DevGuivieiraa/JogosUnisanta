@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, type FC } from "react";
+import { useState, useEffect, type FC } from "react";
 import { useNavigate } from "react-router-dom";
 import { useNotification } from "../NotificationContext";
 import {
@@ -574,35 +574,12 @@ const MatchTimeline: FC<MatchTimelineProps> = ({ matchId }) => {
   const [tamboreauPointsA, setTamboreauPointsA] = useState<number>(0);
   const [tamboreauPointsB, setTamboreauPointsB] = useState<number>(0);
   const [tamboreauMatchWinner, setTamboreauMatchWinner] = useState<{ name: string; setsA: number; setsB: number } | null>(null);
-  const [flashTeam, setFlashTeam] = useState<"A" | "B" | "both" | null>(null);
-  const prevScoreRef = useRef<{ a: number; b: number; id: string } | null>(null);
   const [penaltyShootoutActive, setPenaltyShootoutActive] = useState(false);
   const [shootoutFirstTeam, setShootoutFirstTeam] = useState<"A" | "B">("A");
   // Feedback visual ao registrar ACE / ERRO
   const [_volleyActionFeedback, setVolleyActionFeedback] = useState<{ playerId: string; type: "ace" | "erro" } | null>(null);
   // Seletor de jogador para ponto no Vôlei de Praia
   const [beachPointPicker, setBeachPointPicker] = useState<{ team: "A" | "B" } | null>(null);
-
-  // Flash do placar: branco por padrão, vermelho por 4s ao marcar
-  useEffect(() => {
-    if (!selectedMatch) { prevScoreRef.current = null; return; }
-    const prev = prevScoreRef.current;
-    const curr = { a: selectedMatch.scoreA, b: selectedMatch.scoreB, id: selectedMatch.id };
-    if (prev !== null && prev.id === curr.id) {
-      if (curr.a > prev.a && curr.b > prev.b) {
-        setFlashTeam("both");
-        setTimeout(() => setFlashTeam(null), 4000);
-      } else if (curr.a > prev.a) {
-        setFlashTeam("A");
-        setTimeout(() => setFlashTeam(null), 4000);
-      } else if (curr.b > prev.b) {
-        setFlashTeam("B");
-        setTimeout(() => setFlashTeam(null), 4000);
-      }
-    }
-    prevScoreRef.current = curr;
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedMatch?.scoreA, selectedMatch?.scoreB, selectedMatch?.id]);
 
   const getBasketballQuarterDurationSeconds = (match: Match | null) => {
     if (!match) return 15 * 60;
@@ -4769,7 +4746,7 @@ const MatchTimeline: FC<MatchTimelineProps> = ({ matchId }) => {
                     >
                       <div style={{
                         ...styles.score,
-                        color: (flashTeam === "A" || flashTeam === "both") ? "var(--accent-color)" : "white",
+                        color: "white",
                         transition: "color 0.4s ease",
                       }}>{selectedMatch.scoreA}</div>
                       {isSetSport && (
@@ -4836,7 +4813,7 @@ const MatchTimeline: FC<MatchTimelineProps> = ({ matchId }) => {
                     >
                       <div style={{
                         ...styles.score,
-                        color: (flashTeam === "B" || flashTeam === "both") ? "var(--accent-color)" : "white",
+                        color: "white",
                         transition: "color 0.4s ease",
                       }}>{selectedMatch.scoreB}</div>
                       {isSetSport && (
