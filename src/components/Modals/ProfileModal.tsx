@@ -1,4 +1,4 @@
-import { type FC, useState, useMemo } from 'react';
+import { type FC, useState, useMemo, useEffect } from 'react';
 import { X, Trophy, Save, CheckCircle, Zap, User as UserIcon, LogOut, Bell } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useData } from '../context/DataContext';
@@ -27,6 +27,11 @@ const NotificationPreferencesTab: FC<NotifPrefTabProps> = ({ preferences, course
     const [saving, setSaving] = useState(false);
     const [success, setSuccess] = useState(false);
     const [localPrefs, setLocalPrefs] = useState<UserNotifPreferences | null>(preferences);
+
+    // preferences pode chegar null no primeiro render (ainda carregando); sincroniza quando chegar
+    useEffect(() => {
+        setLocalPrefs(p => p ?? preferences);
+    }, [preferences]);
 
     if (!localPrefs) {
         return (

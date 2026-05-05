@@ -32,11 +32,9 @@ export const AppNotificationProvider: React.FC<{ children: React.ReactNode }> = 
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [preferences, setPreferences] = useState<UserNotifPreferences | null>(null);
 
-  // Tracks live matches already notified this session (avoids re-inserting after dedup_key write)
   const seenLiveRef = useRef<Set<string>>(new Set());
-  // Tracks whether the initial match snapshot has been captured (avoids false transition detections on load)
+  const seenMatchDayRef = useRef<Set<string>>(new Set());
   const prevMatchStatusRef = useRef<Record<string, string>>({});
-  const prefsLoadedRef = useRef(false);
   const matchesInitializedRef = useRef(false);
 
   const unreadCount = notifications.filter(n => !n.read).length;
@@ -53,14 +51,14 @@ export const AppNotificationProvider: React.FC<{ children: React.ReactNode }> = 
       setNotifications([]);
       setPreferences(null);
       seenLiveRef.current = new Set();
+      seenMatchDayRef.current = new Set();
       prevMatchStatusRef.current = {};
-      prefsLoadedRef.current = false;
       matchesInitializedRef.current = false;
       return;
     }
 
-    prefsLoadedRef.current = false;
     matchesInitializedRef.current = false;
+    seenMatchDayRef.current = new Set();
 
     (async () => {
       let prefs = await fetchUserPreferences(String(user.id));
@@ -72,7 +70,6 @@ export const AppNotificationProvider: React.FC<{ children: React.ReactNode }> = 
         prefs = await fetchUserPreferences(String(user.id));
       }
       setPreferences(prefs);
-      prefsLoadedRef.current = true;
     })();
   }, [user?.id, user?.preferredCourse]);
 
@@ -104,7 +101,9 @@ export const AppNotificationProvider: React.FC<{ children: React.ReactNode }> = 
           teamCourse.toLowerCase().includes(c.toLowerCase()),
       );
 
-    const today = new Date().toISOString().split('T')[0];
+    // Use data local (evita bug de fuso horário: toISOString() retorna UTC)
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 
     const tasks: Promise<void>[] = [];
 
@@ -113,7 +112,15 @@ export const AppNotificationProvider: React.FC<{ children: React.ReactNode }> = 
       const prevStatus = prevMatchStatusRef.current[m.id];
 
       // ── Match Day ──────────────────────────────────────────────────────
-      if (preferences.notif_match_day && m.status === 'scheduled' && m.date === today && isRelevant) {
+      // seenMatchDayRef evita chamadas repetidas a cada 3s (DataContext polling)
+      if (
+        preferences.notif_match_day &&
+        m.status === 'scheduled' &&
+        m.date === today &&
+        isRelevant &&
+        !seenMatchDayRef.current.has(m.id)
+      ) {
+        seenMatchDayRef.current.add(m.id);
         tasks.push(
           createNotification({
             user_id: userId,
