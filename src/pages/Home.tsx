@@ -62,30 +62,64 @@ const Home: React.FC = () => {
         }
     }, [location.search, navigate, location.pathname, user]);
 
-    const filteredMatches = matches.filter(m => {
-        const sportMatch = !selectedSport || m.sport === selectedSport;
-        const categoryMatch = selectedCategory === 'Todos' || m.category === selectedCategory;
-
-        let dateMatch = true;
-        if (selectedDate !== 'Todos') {
-            if (selectedDate === 'Hoje' && m.status === 'live') {
-                dateMatch = true;
-            } else {
-            const targetDate = new Date();
-            // Assuming local timezone for date formatting matching mock data "2026-03-04"
-            if (selectedDate === 'Ontem') targetDate.setDate(targetDate.getDate() - 1);
-            if (selectedDate === 'Amanhã') targetDate.setDate(targetDate.getDate() + 1);
-
-            const offset = targetDate.getTimezoneOffset();
-            const targetDateLocal = new Date(targetDate.getTime() - (offset * 60 * 1000));
-            const dateStr = targetDateLocal.toISOString().split('T')[0];
-
-            dateMatch = m.date === dateStr;
+    const filteredMatches = useMemo(() => {
+        // Função para normalizar datas em diferentes formatos para YYYY-MM-DD
+        const normalizeDate = (dateStr: string): string => {
+            if (!dateStr) return '';
+            
+            // Se já está no formato ISO (YYYY-MM-DD)
+            if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+                return dateStr;
             }
-        }
+            
+            // Se está no formato DD/MM/YYYY
+            if (/^\d{2}\/\d{2}\/\d{4}$/.test(dateStr)) {
+                const [day, month, year] = dateStr.split('/');
+                return `${year}-${month}-${day}`;
+            }
+            
+            return dateStr;
+        };
+        
+        const filtered = matches.filter(m => {
+            const sportMatch = !selectedSport || m.sport === selectedSport;
+            const categoryMatch = selectedCategory === 'Todos' || m.category === selectedCategory;
 
-        return sportMatch && categoryMatch && dateMatch;
-    });
+            let dateMatch = true;
+            if (selectedDate !== 'Todos') {
+                const targetDate = new Date();
+                // Assuming local timezone for date formatting matching mock data "2026-05-05"
+                if (selectedDate === 'Ontem') targetDate.setDate(targetDate.getDate() - 1);
+                if (selectedDate === 'Amanhã') targetDate.setDate(targetDate.getDate() + 1);
+
+                const offset = targetDate.getTimezoneOffset();
+                const targetDateLocal = new Date(targetDate.getTime() - (offset * 60 * 1000));
+                const dateStr = targetDateLocal.toISOString().split('T')[0];
+
+                // Normalizar a data da partida antes de comparar
+                const normalizedMatchDate = normalizeDate(m.date);
+                dateMatch = normalizedMatchDate === dateStr;
+            }
+
+            return sportMatch && categoryMatch && dateMatch;
+        });
+
+        // Ordenar por data e hora (mais próximas primeiro)
+        return filtered.sort((a, b) => {
+            const dateA = normalizeDate(a.date);
+            const dateB = normalizeDate(b.date);
+            
+            // Comparar datas
+            if (dateA !== dateB) {
+                return dateA.localeCompare(dateB);
+            }
+            
+            // Se as datas são iguais, comparar horários
+            const timeA = a.time || '99:99'; // Partidas sem hora vão para o final
+            const timeB = b.time || '99:99';
+            return timeA.localeCompare(timeB);
+        });
+    }, [matches, selectedSport, selectedCategory, selectedDate]);
 
     const liveMatches = filteredMatches.filter(m => m.status === 'live');
     const upcomingMatches = filteredMatches.filter(m => m.status === 'scheduled');
