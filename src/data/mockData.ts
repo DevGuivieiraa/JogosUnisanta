@@ -80,7 +80,7 @@ export interface Match {
   participants?: Team[]; 
   status: "live" | "finished" | "scheduled";
   date: string;
-  time: string;
+  time: string | null;
   location: string;
   events?: MatchEvent[];
   stage?: string;

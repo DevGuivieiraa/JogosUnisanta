@@ -1,5 +1,5 @@
 import { useNotification } from '../components/NotificationContext';
-import { type FC, useState, useMemo, useEffect, useRef } from 'react';
+import { type FC, useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import Header from '../components/Navigation/Header';
 import Sidebar from '../components/Layout/Sidebar';
 import RankingModal from '../components/Modals/RankingModal';
@@ -35,7 +35,11 @@ interface ToastData {
 // Place this inside your main Simulator component:
 // const { showNotification } = useNotification();
 
-const msUntil = (dateStr: string, timeStr: string): number => {
+const msUntil = (dateStr: string, timeStr: string | null): number => {
+    // Se não houver horário definido, retorna um valor muito alto (partida muito no futuro)
+    if (!timeStr) {
+        return 999999999999; // Valor alto para não bloquear palpites
+    }
     const [h, m] = timeStr.split(':').map(Number);
     const target = new Date(`${dateStr}T${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:00`);
     return target.getTime() - Date.now();
@@ -567,22 +571,53 @@ const Simulator: FC = () => {
 
 
 
+    // Helper to normalize dates from DD/MM/YYYY to YYYY-MM-DD
+    const normalizeDate = useCallback((dateStr: string): string => {
+        if (!dateStr) return '';
+        
+        // Se já está no formato ISO (YYYY-MM-DD)
+        if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+            return dateStr;
+        }
+        
+        // Se está no formato DD/MM/YYYY
+        if (/^\d{2}\/\d{2}\/\d{4}$/.test(dateStr)) {
+            const [day, month, year] = dateStr.split('/');
+            return `${year}-${month}-${day}`;
+        }
+        
+        return dateStr;
+    }, []);
+
     // Helper to get date string for offset
-    const getDateForOffset = (offset: number) => {
+    const getDateForOffset = useCallback((offset: number) => {
         const now = new Date();
         const d = new Date(now.getTime() - (now.getTimezoneOffset() * 60 * 1000));
         d.setDate(d.getDate() + offset);
         return d.toISOString().split('T')[0];
-    };
+    }, []);
 
     // Filter matches by selected day for palpitar
     const palpitarMatches = useMemo(() => {
         const targetDate = getDateForOffset(selectedDayOffset);
-        return matches.filter(m => m.date === targetDate && m.status === 'scheduled' && !EXCLUDED_SPORTS.includes(m.sport));
-    }, [matches, selectedDayOffset]);
+        
+        const filtered = matches.filter(m => {
+            const normalizedDate = normalizeDate(m.date);
+            const dateMatch = normalizedDate === targetDate;
+            const statusMatch = m.status === 'scheduled' || m.status === 'live';
+            const sportMatch = !EXCLUDED_SPORTS.includes(m.sport);
+            
+            return dateMatch && statusMatch && sportMatch;
+        });
+        
+        return filtered;
+    }, [matches, selectedDayOffset, getDateForOffset, normalizeDate]);
 
     const historyMatches = useMemo(() => {
-        return matches.filter(m => m.status === 'finished' && userPredictions[m.id] && userPredictions[m.id].scoreA !== '' && userPredictions[m.id].scoreB !== '');
+        return matches.filter(m => {
+            const hasValidPrediction = userPredictions[m.id] && userPredictions[m.id].scoreA !== '' && userPredictions[m.id].scoreB !== '';
+            return m.status === 'finished' && hasValidPrediction;
+        });
     }, [matches, userPredictions]);
 
     const displayMatches = useMemo(() => {

@@ -385,7 +385,7 @@ const MatchTimeline: FC<MatchTimelineProps> = ({ matchId }) => {
       // Para partidas agendadas, ordenar por data e hora
       if (a.status === "scheduled" && b.status === "scheduled") {
         // Converter data de DD/MM/YYYY ou YYYY-MM-DD para timestamp
-        const parseDate = (dateStr: string, timeStr: string) => {
+        const parseDate = (dateStr: string, timeStr: string | null) => {
           let date: Date;
           if (dateStr.includes('/')) {
             // Formato DD/MM/YYYY
