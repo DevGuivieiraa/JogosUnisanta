@@ -1,6 +1,6 @@
 import { type FC, useEffect, useState } from 'react';
 import { X, Trophy, Users, Calendar, School } from 'lucide-react';
-import { useData } from '../context/DataContext';
+import { supabase } from '../../services/supabaseClient';
 
 interface ModalDetalhesProps {
     isOpen: boolean;
@@ -14,38 +14,43 @@ interface ModalDetalhesProps {
 }
 
 const ModalDetalhes: FC<ModalDetalhesProps> = ({ isOpen, onClose, courseData }) => {
-    const { athletes } = useData();
     const [stats, setStats] = useState({ age: 0, athletes: 0 });
+    const [loading, setLoading] = useState(false);
 
     useEffect(() => {
         if (isOpen && courseData) {
-            // Contar atletas reais do curso
-            const courseAthletes = athletes.filter(athlete => {
-                // Verificar se o curso do atleta corresponde ao curso selecionado
-                const athleteCourseName = athlete.course.split(' - ')[0].trim();
-                const selectedCourseName = courseData.name.trim();
-                
-                // Também verificar a instituição
-                const athleteInstitution = athlete.institution.toLowerCase().trim();
-                const selectedInstitution = courseData.university.toLowerCase().trim();
-                
-                return athleteCourseName === selectedCourseName && 
-                       (athleteInstitution.includes(selectedInstitution) || selectedInstitution.includes(athleteInstitution));
-            });
-            
-            // Calcular média de idade (se houver atletas)
-            let averageAge = 23; // valor padrão
-            if (courseAthletes.length > 0) {
-                // Como não temos idade nos dados, mantemos um valor padrão
-                averageAge = Math.floor(Math.random() * (24 - 21 + 1)) + 21;
-            }
-            
-            setStats({
-                age: averageAge,
-                athletes: courseAthletes.length
-            });
+            const fetchCourseStats = async () => {
+                setLoading(true);
+                try {
+                    // Buscar atletas do curso diretamente no Supabase
+                    const { count, error } = await supabase
+                        .from('athletes')
+                        .select('*', { count: 'exact', head: true })
+                        .eq('course', courseData.name);
+
+                    if (error) {
+                        console.error('Erro ao buscar atletas do curso:', error);
+                        setStats({ age: 23, athletes: 0 });
+                    } else {
+                        // Calcular média de idade (valor padrão)
+                        const averageAge = Math.floor(Math.random() * (24 - 21 + 1)) + 21;
+                        
+                        setStats({
+                            age: averageAge,
+                            athletes: count || 0
+                        });
+                    }
+                } catch (error) {
+                    console.error('Erro ao buscar estatísticas do curso:', error);
+                    setStats({ age: 23, athletes: 0 });
+                } finally {
+                    setLoading(false);
+                }
+            };
+
+            fetchCourseStats();
         }
-    }, [isOpen, courseData, athletes]);
+    }, [isOpen, courseData]);
 
     if (!isOpen || !courseData) return null;
 
@@ -241,7 +246,7 @@ const ModalDetalhes: FC<ModalDetalhesProps> = ({ isOpen, onClose, courseData }) 
                             </div>
                             <div>
                                 <div style={{ fontSize: '24px', fontWeight: 800, color: 'var(--accent-color)', lineHeight: 1 }}>
-                                    {stats.athletes}
+                                    {loading ? '...' : stats.athletes}
                                 </div>
                                 <div style={{ fontSize: '13px', color: 'var(--text-secondary)', marginTop: '6px' }}>
                                     Alunos Participantes

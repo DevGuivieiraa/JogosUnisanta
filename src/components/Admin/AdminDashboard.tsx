@@ -226,6 +226,7 @@ const AdminDashboard: React.FC = () => {
 
     // Course Search Filter
     const [courseSearch, setCourseSearch] = useState('');
+    const [nameSearch, setNameSearch] = useState('');
 
     // Modal & Feedback States
     const [selectedStat, setSelectedStat] = useState<any>(null);
@@ -234,6 +235,8 @@ const AdminDashboard: React.FC = () => {
     const [isScoreOpen, setIsScoreOpen] = useState(false);
     const [isNewCourseOpen, setIsNewCourseOpen] = useState(false);
     const [isNewAthleteOpen, setIsNewAthleteOpen] = useState(false);
+    const [isEditAthleteOpen, setIsEditAthleteOpen] = useState(false);
+    const [editingAthlete, setEditingAthlete] = useState<any>(null);
     const [selectedMatch, setSelectedMatch] = useState<any>(null);
     const [importStatus, setImportStatus] = useState<{current: number, total: number, message: string, errors: string[]} | null>(null);
     const [showImportInfo, setShowImportInfo] = useState(false);
@@ -357,7 +360,7 @@ const AdminDashboard: React.FC = () => {
     // Reset page when course filter changes
     useEffect(() => {
         setCurrentAthletePage(1);
-    }, [courseSearch]);
+    }, [courseSearch, nameSearch]);
 
     // Fetch paginated athletes when page or filter changes
     useEffect(() => {
@@ -367,7 +370,8 @@ const AdminDashboard: React.FC = () => {
                 const { athletes, total } = await fetchAthletesPaginated(
                     currentAthletePage, 
                     ATHLETES_PER_PAGE, 
-                    courseSearch || undefined
+                    courseSearch || undefined,
+                    nameSearch || undefined
                 );
                 setPaginatedAthletes(athletes);
                 setTotalAthletes(total);
@@ -376,7 +380,7 @@ const AdminDashboard: React.FC = () => {
         };
         loadAthletes();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [currentAthletePage, courseSearch, activeTab]);
+    }, [currentAthletePage, courseSearch, nameSearch, activeTab]);
 
     const handlePromoteUser = async () => {
         if (!promoteEmail.trim()) return;
@@ -1032,11 +1036,85 @@ const AdminDashboard: React.FC = () => {
             const { athletes, total } = await fetchAthletesPaginated(
                 currentAthletePage, 
                 ATHLETES_PER_PAGE, 
-                courseSearch || undefined
+                courseSearch || undefined,
+                nameSearch || undefined
             );
             setPaginatedAthletes(athletes);
             setTotalAthletes(total);
         }
+    };
+
+    const handleEditAthlete = (athlete: any) => {
+        setEditingAthlete({
+            id: athlete.id,
+            firstName: athlete.firstName,
+            lastName: athlete.lastName,
+            institution: athlete.institution,
+            course: athlete.course,
+            sports: Array.isArray(athlete.sports) ? athlete.sports : [],
+            sex: athlete.sex || 'Masculino'
+        });
+        setIsEditAthleteOpen(true);
+    };
+
+    const handleUpdateAthlete = async () => {
+        if (!editingAthlete) return;
+
+        if (!editingAthlete.firstName || !editingAthlete.lastName) {
+            showNotification('Nome e sobrenome são obrigatórios', 'error');
+            return;
+        }
+
+        if (editingAthlete.sports.length === 0) {
+            showNotification('Selecione pelo menos uma modalidade', 'error');
+            return;
+        }
+
+        try {
+            // Atualizar no Supabase apenas nome, sobrenome e modalidades
+            const { error } = await supabase
+                .from('athletes')
+                .update({
+                    first_name: editingAthlete.firstName,
+                    last_name: editingAthlete.lastName,
+                    sports: editingAthlete.sports
+                })
+                .eq('id', editingAthlete.id);
+
+            if (error) {
+                console.error('Erro ao atualizar atleta:', error);
+                showNotification('Erro ao atualizar atleta', 'error');
+                return;
+            }
+
+            showNotification(`Atleta ${editingAthlete.firstName} ${editingAthlete.lastName} atualizado com sucesso!`, 'success');
+            setIsEditAthleteOpen(false);
+            setEditingAthlete(null);
+            
+            // Recarregar a página atual de atletas
+            const { athletes, total } = await fetchAthletesPaginated(
+                currentAthletePage, 
+                ATHLETES_PER_PAGE, 
+                courseSearch || undefined,
+                nameSearch || undefined
+            );
+            setPaginatedAthletes(athletes);
+            setTotalAthletes(total);
+        } catch (error) {
+            console.error('Erro ao atualizar atleta:', error);
+            showNotification('Erro ao atualizar atleta', 'error');
+        }
+    };
+
+    const toggleSportInEdit = (sport: string) => {
+        if (!editingAthlete) return;
+        
+        const currentSports = editingAthlete.sports || [];
+        const newSports = currentSports.includes(sport)
+            ? currentSports.filter((s: string) => s !== sport)
+            : [...currentSports, sport];
+        
+        setEditingAthlete({ ...editingAthlete, sports: newSports });
     };
 
     return (
@@ -1537,7 +1615,23 @@ const AdminDashboard: React.FC = () => {
                                     <Users size={24} color="var(--accent-color)" />
                                     <h2 style={{ fontSize: '18px', fontWeight: 700 }}>Gerenciar Atletas</h2>
                                 </div>
-                                <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+                                <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
+                                    <input
+                                        type="text"
+                                        placeholder="Buscar por nome..."
+                                        value={nameSearch}
+                                        onChange={(e) => setNameSearch(e.target.value)}
+                                        style={{
+                                            padding: '8px 12px',
+                                            borderRadius: '6px',
+                                            border: '1px solid var(--border-color)',
+                                            background: 'var(--bg-hover)',
+                                            color: 'var(--text-primary)',
+                                            fontSize: '14px',
+                                            outline: 'none',
+                                            width: '200px'
+                                        }}
+                                    />
                                     <select
                                         value={courseSearch}
                                         onChange={(e) => setCourseSearch(e.target.value)}
@@ -1727,34 +1821,64 @@ const AdminDashboard: React.FC = () => {
                                                             ))}
                                                         </div>
                                                     </div>
-                                                    <button
-                                                        onClick={() => handleDeleteAthlete(athlete.id, `${athlete.firstName} ${athlete.lastName}`)}
-                                                        style={{
-                                                            background: 'transparent',
-                                                            border: '1px solid var(--border-color)',
-                                                            color: 'var(--text-secondary)',
-                                                            padding: '8px',
-                                                            borderRadius: '6px',
-                                                            cursor: 'pointer',
-                                                            display: 'flex',
-                                                            alignItems: 'center',
-                                                            justifyContent: 'center',
-                                                            transition: 'all 0.2s'
-                                                        }}
-                                                        title="Excluir Atleta"
-                                                        onMouseOver={e => {
-                                                            e.currentTarget.style.color = 'var(--accent-color)';
-                                                            e.currentTarget.style.borderColor = 'var(--accent-color)';
-                                                            e.currentTarget.style.background = 'rgba(227, 6, 19, 0.1)';
-                                                        }}
-                                                        onMouseOut={e => {
-                                                            e.currentTarget.style.color = 'var(--text-secondary)';
-                                                            e.currentTarget.style.borderColor = 'var(--border-color)';
-                                                            e.currentTarget.style.background = 'transparent';
-                                                        }}
-                                                    >
-                                                        <Trash2 size={16} />
-                                                    </button>
+                                                    <div style={{ display: 'flex', gap: '8px' }}>
+                                                        <button
+                                                            onClick={() => handleEditAthlete(athlete)}
+                                                            style={{
+                                                                background: 'transparent',
+                                                                border: '1px solid var(--border-color)',
+                                                                color: 'var(--text-secondary)',
+                                                                padding: '8px',
+                                                                borderRadius: '6px',
+                                                                cursor: 'pointer',
+                                                                display: 'flex',
+                                                                alignItems: 'center',
+                                                                justifyContent: 'center',
+                                                                transition: 'all 0.2s'
+                                                            }}
+                                                            title="Editar Atleta"
+                                                            onMouseOver={e => {
+                                                                e.currentTarget.style.color = '#4CAF50';
+                                                                e.currentTarget.style.borderColor = '#4CAF50';
+                                                                e.currentTarget.style.background = 'rgba(76, 175, 80, 0.1)';
+                                                            }}
+                                                            onMouseOut={e => {
+                                                                e.currentTarget.style.color = 'var(--text-secondary)';
+                                                                e.currentTarget.style.borderColor = 'var(--border-color)';
+                                                                e.currentTarget.style.background = 'transparent';
+                                                            }}
+                                                        >
+                                                            <Edit3 size={16} />
+                                                        </button>
+                                                        <button
+                                                            onClick={() => handleDeleteAthlete(athlete.id, `${athlete.firstName} ${athlete.lastName}`)}
+                                                            style={{
+                                                                background: 'transparent',
+                                                                border: '1px solid var(--border-color)',
+                                                                color: 'var(--text-secondary)',
+                                                                padding: '8px',
+                                                                borderRadius: '6px',
+                                                                cursor: 'pointer',
+                                                                display: 'flex',
+                                                                alignItems: 'center',
+                                                                justifyContent: 'center',
+                                                                transition: 'all 0.2s'
+                                                            }}
+                                                            title="Excluir Atleta"
+                                                            onMouseOver={e => {
+                                                                e.currentTarget.style.color = 'var(--accent-color)';
+                                                                e.currentTarget.style.borderColor = 'var(--accent-color)';
+                                                                e.currentTarget.style.background = 'rgba(227, 6, 19, 0.1)';
+                                                            }}
+                                                            onMouseOut={e => {
+                                                                e.currentTarget.style.color = 'var(--text-secondary)';
+                                                                e.currentTarget.style.borderColor = 'var(--border-color)';
+                                                                e.currentTarget.style.background = 'transparent';
+                                                            }}
+                                                        >
+                                                            <Trash2 size={16} />
+                                                        </button>
+                                                    </div>
                                                 </div>
                                             ))}
                                         </div>
@@ -2916,6 +3040,95 @@ const AdminDashboard: React.FC = () => {
                         <div className="admin-modal-actions" style={{ display: 'flex', gap: '10px', marginTop: '16px' }}>
                             <button onClick={handleSaveNewAthlete} style={{ ...modalButtonStyle, background: 'var(--accent-color)' }}>Salvar Atleta</button>
                             <button onClick={() => { setIsNewAthleteOpen(false); setAthleteFacultyFilter(''); }} style={modalButtonStyle}>Cancelar</button>
+                        </div>
+                    </div>
+                </ModalOverlay>
+            )}
+
+            {/* Modal de Editar Atleta */}
+            {isEditAthleteOpen && editingAthlete && (
+                <ModalOverlay onClose={() => { setIsEditAthleteOpen(false); setEditingAthlete(null); }}>
+                    <h2 style={{ marginBottom: '16px' }}>Editar Atleta</h2>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                        <div>
+                            <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '6px' }}>Nome *</label>
+                            <input 
+                                type="text" 
+                                placeholder="Nome" 
+                                style={inputStyle} 
+                                value={editingAthlete.firstName} 
+                                onChange={e => setEditingAthlete({ ...editingAthlete, firstName: e.target.value })} 
+                            />
+                        </div>
+                        <div>
+                            <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '6px' }}>Sobrenome *</label>
+                            <input 
+                                type="text" 
+                                placeholder="Sobrenome" 
+                                style={inputStyle} 
+                                value={editingAthlete.lastName} 
+                                onChange={e => setEditingAthlete({ ...editingAthlete, lastName: e.target.value })} 
+                            />
+                        </div>
+
+                        <div>
+                            <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '8px' }}>Modalidades * (selecione uma ou mais)</label>
+                            <div style={{ 
+                                display: 'grid', 
+                                gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', 
+                                gap: '8px',
+                                maxHeight: '300px',
+                                overflowY: 'auto',
+                                padding: '10px',
+                                background: 'var(--bg-main)',
+                                borderRadius: '8px',
+                                border: '1px solid var(--border-color)'
+                            }}>
+                                {AVAILABLE_SPORTS.map(sport => (
+                                    <label 
+                                        key={sport} 
+                                        style={{ 
+                                            display: 'flex', 
+                                            alignItems: 'center', 
+                                            gap: '8px',
+                                            padding: '8px',
+                                            background: editingAthlete.sports.includes(sport) ? 'rgba(227, 6, 19, 0.1)' : 'transparent',
+                                            borderRadius: '6px',
+                                            cursor: 'pointer',
+                                            transition: 'all 0.2s',
+                                            border: '1px solid ' + (editingAthlete.sports.includes(sport) ? 'var(--accent-color)' : 'transparent')
+                                        }}
+                                        onMouseEnter={e => {
+                                            if (!editingAthlete.sports.includes(sport)) {
+                                                e.currentTarget.style.background = 'rgba(255,255,255,0.05)';
+                                            }
+                                        }}
+                                        onMouseLeave={e => {
+                                            if (!editingAthlete.sports.includes(sport)) {
+                                                e.currentTarget.style.background = 'transparent';
+                                            }
+                                        }}
+                                    >
+                                        <input 
+                                            type="checkbox" 
+                                            checked={editingAthlete.sports.includes(sport)}
+                                            onChange={() => toggleSportInEdit(sport)}
+                                            style={{ cursor: 'pointer' }}
+                                        />
+                                        <span style={{ fontSize: '13px', color: 'var(--text-primary)' }}>{sport}</span>
+                                    </label>
+                                ))}
+                            </div>
+                            {editingAthlete.sports.length > 0 && (
+                                <div style={{ marginTop: '8px', fontSize: '12px', color: 'var(--text-secondary)' }}>
+                                    {editingAthlete.sports.length} modalidade(s) selecionada(s)
+                                </div>
+                            )}
+                        </div>
+
+                        <div className="admin-modal-actions" style={{ display: 'flex', gap: '10px', marginTop: '16px' }}>
+                            <button onClick={handleUpdateAthlete} style={{ ...modalButtonStyle, background: '#4CAF50' }}>Salvar Alterações</button>
+                            <button onClick={() => { setIsEditAthleteOpen(false); setEditingAthlete(null); }} style={modalButtonStyle}>Cancelar</button>
                         </div>
                     </div>
                 </ModalOverlay>

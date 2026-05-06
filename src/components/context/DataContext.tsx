@@ -73,7 +73,7 @@ interface DataContextType {
   athletes: Athlete[];
   addAthlete: (athlete: Athlete) => void;
   removeAthlete: (id: string) => void;
-  fetchAthletesPaginated: (page: number, pageSize: number, courseFilter?: string) => Promise<{ athletes: Athlete[], total: number }>;
+  fetchAthletesPaginated: (page: number, pageSize: number, courseFilter?: string, nameFilter?: string) => Promise<{ athletes: Athlete[], total: number }>;
   customEmblems: Record<string, string>;
   addCustomEmblem: (course: string, base64: string) => void;
   matches: Match[];
@@ -217,15 +217,42 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({
           fetchedCourses = latestCoursesRef.current;
         }
 
-        // Fetch Athletes (sem limite para carregar todos os atletas)
-        const { data: athletesData, error: athletesError } = await supabase
-          .from("athletes")
-          .select("*")
-          .order('course', { ascending: true })
-          .order('first_name', { ascending: true });
-        if (athletesData && !athletesError) {
+        // Fetch Athletes (buscar TODOS os atletas, sem limite)
+        let allAthletes: any[] = [];
+        let from = 0;
+        const pageSize = 1000;
+        let hasMore = true;
+
+        while (hasMore) {
+          const { data: athletesData, error: athletesError } = await supabase
+            .from("athletes")
+            .select("*")
+            .range(from, from + pageSize - 1)
+            .order('course', { ascending: true })
+            .order('first_name', { ascending: true });
+
+          if (athletesError) {
+            console.error("Error fetching athletes:", athletesError);
+            break;
+          }
+
+          if (athletesData && athletesData.length > 0) {
+            allAthletes = [...allAthletes, ...athletesData];
+            from += pageSize;
+            
+            // Se retornou menos que pageSize, não há mais registros
+            if (athletesData.length < pageSize) {
+              hasMore = false;
+            }
+          } else {
+            hasMore = false;
+          }
+        }
+
+        if (allAthletes.length > 0) {
+          console.log(`Total de atletas carregados: ${allAthletes.length}`);
           setAthletes(
-            athletesData.map((a) => ({
+            allAthletes.map((a) => ({
               id: a.id,
               firstName: a.first_name,
               lastName: a.last_name,
@@ -380,7 +407,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({
     await supabase.from("athletes").delete().match({ id });
   };
 
-  const fetchAthletesPaginated = async (page: number, pageSize: number, courseFilter?: string) => {
+  const fetchAthletesPaginated = async (page: number, pageSize: number, courseFilter?: string, nameFilter?: string) => {
     const from = (page - 1) * pageSize;
     const to = from + pageSize - 1;
 
@@ -390,6 +417,11 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({
 
     if (courseFilter) {
       query = query.eq('course', courseFilter);
+    }
+
+    if (nameFilter) {
+      // Busca por nome ou sobrenome
+      query = query.or(`first_name.ilike.%${nameFilter}%,last_name.ilike.%${nameFilter}%`);
     }
 
     const { data, error, count } = await query
