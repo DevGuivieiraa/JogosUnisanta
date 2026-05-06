@@ -217,11 +217,12 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({
           fetchedCourses = latestCoursesRef.current;
         }
 
-        // Fetch Athletes
+        // Fetch Athletes (sem limite para carregar todos os atletas)
         const { data: athletesData, error: athletesError } = await supabase
           .from("athletes")
           .select("*")
-          .limit(5000);
+          .order('course', { ascending: true })
+          .order('first_name', { ascending: true });
         if (athletesData && !athletesError) {
           setAthletes(
             athletesData.map((a) => ({

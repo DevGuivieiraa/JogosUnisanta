@@ -639,31 +639,61 @@ const MatchTimeline: FC<MatchTimelineProps> = ({ matchId }) => {
   ) => {
     if (!selectedMatch) return false;
 
-    const athleteCourse = athlete.course.toLowerCase();
-    const athleteInst = athlete.institution.toLowerCase();
-    const teamCourse = (team.course || "").toLowerCase();
-    const teamFaculty = (team.faculty || "").toLowerCase();
+    const athleteCourse = (athlete.course || "").toLowerCase().trim();
+    const athleteInst = (athlete.institution || "").toLowerCase().trim();
+    const teamCourse = (team.course || "").toLowerCase().trim();
+    const teamFaculty = (team.faculty || "").toLowerCase().trim();
+    const teamName = (team.name || "").toLowerCase().trim();
 
     // Especial para FEFESP / Educação Física
     const isFefespMatch =
       (teamCourse.includes("fefesp") ||
-        teamCourse.includes("educação física")) &&
+        teamCourse.includes("educação física") ||
+        teamName.includes("fefesp") ||
+        teamName.includes("educação física")) &&
       (athleteCourse.includes("fefesp") ||
         athleteCourse.includes("educação física") ||
         athleteInst.includes("fefesp"));
 
     // Match normal por curso e faculdade
     const courseMatch =
-      athleteCourse.includes(teamCourse) || teamCourse.includes(athleteCourse);
+      athleteCourse.includes(teamCourse) || 
+      teamCourse.includes(athleteCourse) ||
+      teamName.includes(athleteCourse) ||
+      athleteCourse.includes(teamName.split(' - ')[0] || '');
+    
     const facultyMatch =
-      athleteInst.includes(teamFaculty) || teamFaculty.includes(athleteInst);
+      !teamFaculty || // Se não tem faculdade no time, aceita qualquer instituição
+      athleteInst.includes(teamFaculty) || 
+      teamFaculty.includes(athleteInst) ||
+      teamName.includes(athleteInst);
 
     const sameTeam = isFefespMatch || (courseMatch && facultyMatch);
     const sameSport = athleteHasSport(athlete, selectedMatch.sport);
+    
+    // Aceitar atletas sem gênero definido (default para categoria da partida)
     const athleteSex = (athlete as { sex?: string }).sex;
     const sameSex =
       !athleteSex ||
       normalizeSex(athleteSex) === normalizeSex(selectedMatch.category);
+
+    // Debug: log atletas que não passam no filtro
+    if (!sameTeam || !sameSport || !sameSex) {
+      console.log('Atleta filtrado:', {
+        name: `${athlete.firstName} ${athlete.lastName}`,
+        athleteCourse,
+        athleteInst,
+        teamCourse,
+        teamFaculty,
+        teamName,
+        sameTeam,
+        sameSport,
+        sameSex,
+        athleteSex,
+        matchCategory: selectedMatch.category,
+        matchSport: selectedMatch.sport
+      });
+    }
 
     return sameTeam && sameSport && sameSex;
   };

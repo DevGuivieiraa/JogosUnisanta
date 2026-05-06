@@ -36,8 +36,17 @@ const Participants: FC = () => {
     const [selectedInstitution, setSelectedInstitution] = useState('Todas');
     const [selectedGender, setSelectedGender] = useState('Todos');
 
+    // Pagination for Athletes
+    const [currentAthletePage, setCurrentAthletePage] = useState(1);
+    const ATHLETES_PER_PAGE = 50;
+
     // Context Data
     const { courses, athletes, customEmblems } = useData();
+
+    // Reset page when filters change
+    useEffect(() => {
+        setCurrentAthletePage(1);
+    }, [searchTerm, selectedSport, selectedCourse, selectedInstitution, selectedGender]);
 
     useEffect(() => {
         const tab = searchParams.get('tab');
@@ -54,26 +63,66 @@ const Participants: FC = () => {
     };
 
     const filteredAthletes = useMemo(() => {
-        return athletes.filter(athlete => {
+        const filtered = athletes.filter(athlete => {
             const nameMatch = `${athlete.firstName} ${athlete.lastName}`.toLowerCase().includes(searchTerm.toLowerCase());
-            const sportMatch = selectedSport === 'Todos' || athlete.sports.includes(selectedSport);
-            const courseMatch = selectedCourse === 'Todos' || athlete.course === selectedCourse;
+            
+            // Garantir que sports seja sempre um array
+            const sportsArray = Array.isArray(athlete.sports) 
+                ? athlete.sports 
+                : (typeof athlete.sports === 'string' ? (athlete.sports as string).split(',').map((s: string) => s.trim()) : []);
+            
+            const sportMatch = selectedSport === 'Todos' || sportsArray.includes(selectedSport);
+            
+            // Matching parcial de curso - aceita se o curso do atleta CONTÉM o curso selecionado
+            const courseMatch = selectedCourse === 'Todos' || 
+                athlete.course.toLowerCase().includes(selectedCourse.toLowerCase());
 
             // Handle institution filtering - simple include check
             const instMatch = selectedInstitution === 'Todas' ||
                 athlete.institution.toLowerCase().includes(selectedInstitution.toLowerCase());
 
-            // Handle gender filtering
-            const genderMatch = selectedGender === 'Todos' || athlete.sex === selectedGender;
+            // Handle gender filtering - considerar atletas sem gênero definido
+            const athleteSex = athlete.sex || 'Masculino'; // Default para Masculino se não definido
+            const genderMatch = selectedGender === 'Todos' || athleteSex === selectedGender;
 
-            return nameMatch && sportMatch && courseMatch && instMatch && genderMatch;
+            const matches = nameMatch && sportMatch && courseMatch && instMatch && genderMatch;
+            
+            // Debug: log atletas que não passam no filtro
+            if (!matches && selectedCourse !== 'Todos' && selectedSport !== 'Todos') {
+                console.log('Atleta filtrado em Participantes:', {
+                    name: `${athlete.firstName} ${athlete.lastName}`,
+                    course: athlete.course,
+                    sports: sportsArray,
+                    institution: athlete.institution,
+                    sex: athleteSex,
+                    selectedCourse,
+                    selectedSport,
+                    selectedInstitution,
+                    selectedGender,
+                    matches: { nameMatch, sportMatch, courseMatch, instMatch, genderMatch }
+                });
+            }
+            
+            return matches;
         }).sort((a, b) => {
             // Ordenar por curso primeiro, depois por nome
             const courseCompare = a.course.localeCompare(b.course);
             if (courseCompare !== 0) return courseCompare;
             return `${a.firstName} ${a.lastName}`.localeCompare(`${b.firstName} ${b.lastName}`);
         });
+        
+        console.log(`Participantes: Filtrados ${filtered.length} de ${athletes.length} atletas`);
+        return filtered;
     }, [searchTerm, selectedSport, selectedCourse, selectedInstitution, selectedGender, athletes]);
+
+    // Paginated athletes
+    const paginatedAthletes = useMemo(() => {
+        const startIndex = (currentAthletePage - 1) * ATHLETES_PER_PAGE;
+        const endIndex = startIndex + ATHLETES_PER_PAGE;
+        return filteredAthletes.slice(startIndex, endIndex);
+    }, [filteredAthletes, currentAthletePage]);
+
+    const totalPages = Math.ceil(filteredAthletes.length / ATHLETES_PER_PAGE);
 
     const filteredCourses = useMemo(() => {
         return courses.filter(course => {
@@ -387,12 +436,37 @@ const Participants: FC = () => {
                                 </select>
                             </div>
 
+                            {/* Info de paginação */}
+                            {filteredAthletes.length > 0 && (
+                                <div style={{ 
+                                    marginBottom: '20px', 
+                                    padding: '12px 16px', 
+                                    background: 'rgba(255,255,255,0.02)', 
+                                    borderRadius: '8px',
+                                    display: 'flex',
+                                    justifyContent: 'space-between',
+                                    alignItems: 'center',
+                                    fontSize: '14px',
+                                    color: 'var(--text-secondary)',
+                                    flexWrap: 'wrap',
+                                    gap: '10px'
+                                }}>
+                                    <span>
+                                        Mostrando {((currentAthletePage - 1) * ATHLETES_PER_PAGE) + 1} - {Math.min(currentAthletePage * ATHLETES_PER_PAGE, filteredAthletes.length)} de {filteredAthletes.length} atletas
+                                    </span>
+                                    <span>
+                                        Página {currentAthletePage} de {totalPages}
+                                    </span>
+                                </div>
+                            )}
+
                             <div style={{
                                 display: 'grid',
                                 gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))',
-                                gap: '20px'
+                                gap: '20px',
+                                marginBottom: '30px'
                             }}>
-                                {filteredAthletes.map(athlete => (
+                                {paginatedAthletes.map(athlete => (
                                     <div key={athlete.id} className="premium-card hover-glow" style={{ padding: '20px', cursor: 'pointer' }}>
                                         <div style={{ display: 'flex', alignItems: 'center', gap: '15px', marginBottom: '15px' }}>
                                             <div style={{
@@ -422,27 +496,168 @@ const Participants: FC = () => {
                                             </div>
                                         </div>
                                         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                                            {athlete.sports.map(sport => (
-                                                <span key={sport} style={{
-                                                    background: 'var(--bg-main)',
-                                                    color: 'var(--text-secondary)',
-                                                    padding: '4px 8px',
-                                                    borderRadius: '4px',
-                                                    fontSize: '11px',
-                                                    border: '1px solid var(--border-color)'
-                                                }}>
-                                                    {sport}
-                                                </span>
-                                            ))}
+                                            {(() => {
+                                                // Garantir que sports seja sempre um array
+                                                const sportsArray = Array.isArray(athlete.sports) 
+                                                    ? athlete.sports 
+                                                    : (typeof athlete.sports === 'string' ? (athlete.sports as string).split(',').map((s: string) => s.trim()) : []);
+                                                
+                                                return sportsArray.map((sport: string) => (
+                                                    <span key={sport} style={{
+                                                        background: 'var(--bg-main)',
+                                                        color: 'var(--text-secondary)',
+                                                        padding: '4px 8px',
+                                                        borderRadius: '4px',
+                                                        fontSize: '11px',
+                                                        border: '1px solid var(--border-color)'
+                                                    }}>
+                                                        {sport}
+                                                    </span>
+                                                ));
+                                            })()}
                                         </div>
                                     </div>
                                 ))}
-                                {filteredAthletes.length === 0 && (
+                                {paginatedAthletes.length === 0 && (
                                     <div style={{ gridColumn: '1 / -1', textAlign: 'center', padding: '40px', color: 'var(--text-secondary)' }}>
-                                        Nenhum participante ou curso encontrado com este nome.
+                                        Nenhum atleta encontrado com os filtros selecionados.
                                     </div>
                                 )}
                             </div>
+
+                            {/* Controles de paginação */}
+                            {totalPages > 1 && (
+                                <div style={{
+                                    display: 'flex',
+                                    justifyContent: 'center',
+                                    alignItems: 'center',
+                                    gap: '8px',
+                                    padding: '20px 0',
+                                    flexWrap: 'wrap'
+                                }}>
+                                    {/* Botão Primeira Página */}
+                                    <button
+                                        onClick={() => setCurrentAthletePage(1)}
+                                        disabled={currentAthletePage === 1}
+                                        style={{
+                                            padding: '8px 12px',
+                                            borderRadius: '6px',
+                                            border: '1px solid var(--border-color)',
+                                            background: currentAthletePage === 1 ? 'var(--bg-hover)' : 'transparent',
+                                            color: currentAthletePage === 1 ? 'var(--text-secondary)' : 'var(--text-primary)',
+                                            cursor: currentAthletePage === 1 ? 'not-allowed' : 'pointer',
+                                            fontSize: '14px',
+                                            fontWeight: 600,
+                                            transition: 'all 0.2s'
+                                        }}
+                                    >
+                                        ««
+                                    </button>
+
+                                    {/* Botão Anterior */}
+                                    <button
+                                        onClick={() => setCurrentAthletePage(prev => Math.max(1, prev - 1))}
+                                        disabled={currentAthletePage === 1}
+                                        style={{
+                                            padding: '8px 12px',
+                                            borderRadius: '6px',
+                                            border: '1px solid var(--border-color)',
+                                            background: currentAthletePage === 1 ? 'var(--bg-hover)' : 'transparent',
+                                            color: currentAthletePage === 1 ? 'var(--text-secondary)' : 'var(--text-primary)',
+                                            cursor: currentAthletePage === 1 ? 'not-allowed' : 'pointer',
+                                            fontSize: '14px',
+                                            fontWeight: 600,
+                                            transition: 'all 0.2s'
+                                        }}
+                                    >
+                                        «
+                                    </button>
+
+                                    {/* Números de página */}
+                                    {(() => {
+                                        const pageNumbers = [];
+                                        const maxVisible = 5;
+                                        let startPage = Math.max(1, currentAthletePage - Math.floor(maxVisible / 2));
+                                        let endPage = Math.min(totalPages, startPage + maxVisible - 1);
+                                        
+                                        if (endPage - startPage < maxVisible - 1) {
+                                            startPage = Math.max(1, endPage - maxVisible + 1);
+                                        }
+
+                                        for (let i = startPage; i <= endPage; i++) {
+                                            pageNumbers.push(
+                                                <button
+                                                    key={i}
+                                                    onClick={() => setCurrentAthletePage(i)}
+                                                    style={{
+                                                        padding: '8px 12px',
+                                                        borderRadius: '6px',
+                                                        border: '1px solid var(--border-color)',
+                                                        background: currentAthletePage === i ? 'var(--accent-color)' : 'transparent',
+                                                        color: currentAthletePage === i ? 'white' : 'var(--text-primary)',
+                                                        cursor: 'pointer',
+                                                        fontSize: '14px',
+                                                        fontWeight: 600,
+                                                        minWidth: '40px',
+                                                        transition: 'all 0.2s'
+                                                    }}
+                                                    onMouseOver={e => {
+                                                        if (currentAthletePage !== i) {
+                                                            e.currentTarget.style.background = 'var(--bg-hover)';
+                                                        }
+                                                    }}
+                                                    onMouseOut={e => {
+                                                        if (currentAthletePage !== i) {
+                                                            e.currentTarget.style.background = 'transparent';
+                                                        }
+                                                    }}
+                                                >
+                                                    {i}
+                                                </button>
+                                            );
+                                        }
+                                        return pageNumbers;
+                                    })()}
+
+                                    {/* Botão Próxima */}
+                                    <button
+                                        onClick={() => setCurrentAthletePage(prev => Math.min(totalPages, prev + 1))}
+                                        disabled={currentAthletePage === totalPages}
+                                        style={{
+                                            padding: '8px 12px',
+                                            borderRadius: '6px',
+                                            border: '1px solid var(--border-color)',
+                                            background: currentAthletePage === totalPages ? 'var(--bg-hover)' : 'transparent',
+                                            color: currentAthletePage === totalPages ? 'var(--text-secondary)' : 'var(--text-primary)',
+                                            cursor: currentAthletePage === totalPages ? 'not-allowed' : 'pointer',
+                                            fontSize: '14px',
+                                            fontWeight: 600,
+                                            transition: 'all 0.2s'
+                                        }}
+                                    >
+                                        »
+                                    </button>
+
+                                    {/* Botão Última Página */}
+                                    <button
+                                        onClick={() => setCurrentAthletePage(totalPages)}
+                                        disabled={currentAthletePage === totalPages}
+                                        style={{
+                                            padding: '8px 12px',
+                                            borderRadius: '6px',
+                                            border: '1px solid var(--border-color)',
+                                            background: currentAthletePage === totalPages ? 'var(--bg-hover)' : 'transparent',
+                                            color: currentAthletePage === totalPages ? 'var(--text-secondary)' : 'var(--text-primary)',
+                                            cursor: currentAthletePage === totalPages ? 'not-allowed' : 'pointer',
+                                            fontSize: '14px',
+                                            fontWeight: 600,
+                                            transition: 'all 0.2s'
+                                        }}
+                                    >
+                                        »»
+                                    </button>
+                                </div>
+                            )}
                         </div>
                     )}
                 </div>
