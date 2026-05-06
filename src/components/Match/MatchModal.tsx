@@ -609,14 +609,23 @@ const MatchModal: FC<MatchModalProps> = ({ match: initialMatch, onClose }) => {
   const TeamHeaderDisplay = ({ team }: { team: any }) => {
     const emblemUrl = getTeamEmblem(team);
     return (
-      <div style={{ flex: 1, textAlign: "center", minWidth: 0 }}>
+      <div style={{ 
+        flex: '0 0 auto',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        gap: '6px',
+        minWidth: 0,
+        maxWidth: 'clamp(90px, 28vw, 140px)',
+        width: 'clamp(90px, 28vw, 140px)'
+      }}>
         <div
           style={{
-            height: "80px",
+            width: 'clamp(50px, 13vw, 70px)',
+            height: 'clamp(50px, 13vw, 70px)',
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            marginBottom: "10px",
           }}
         >
           {emblemUrl ? (
@@ -638,17 +647,33 @@ const MatchModal: FC<MatchModalProps> = ({ match: initialMatch, onClose }) => {
           ) : null}
           <div
             style={{
-              fontSize: "40px",
+              fontSize: "clamp(25px, 7vw, 35px)",
               display: emblemUrl ? "none" : "block",
             }}
           >
             {team.logo}
           </div>
         </div>
-        <div style={{ fontSize: "18px", fontWeight: 800, wordWrap: "break-word", overflowWrap: "break-word" }}>
+        <div style={{ 
+          fontSize: "clamp(12px, 3vw, 16px)", 
+          fontWeight: 800, 
+          wordWrap: "break-word", 
+          overflowWrap: "break-word",
+          textAlign: 'center',
+          lineHeight: 1.1,
+          width: '100%'
+        }}>
           {team.name.split(" - ")[0]}
         </div>
-        <div style={{ fontSize: "12px", color: "var(--text-secondary)", wordWrap: "break-word", overflowWrap: "break-word" }}>
+        <div style={{ 
+          fontSize: "clamp(9px, 2.2vw, 11px)", 
+          color: "var(--text-secondary)", 
+          wordWrap: "break-word", 
+          overflowWrap: "break-word",
+          textAlign: 'center',
+          lineHeight: 1.1,
+          width: '100%'
+        }}>
           {team.name.split(" - ")[1]}
         </div>
       </div>
@@ -1419,7 +1444,7 @@ const MatchModal: FC<MatchModalProps> = ({ match: initialMatch, onClose }) => {
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "space-between",
-                  gap: "10px",
+                  gap: "clamp(8px, 2vw, 10px)",
                 }}
               >
                 {isSwimming ? (
@@ -1469,15 +1494,24 @@ const MatchModal: FC<MatchModalProps> = ({ match: initialMatch, onClose }) => {
                   <>
                     <TeamHeaderDisplay team={currentMatch.teamA} />
 
-                    <div style={{ padding: "0 20px", textAlign: "center", minWidth: "120px" }}>
+                    <div style={{ 
+                      flex: '0 1 auto',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '6px',
+                      minWidth: 'clamp(80px, 20vw, 120px)',
+                      padding: '0 clamp(4px, 1vw, 12px)'
+                    }}>
                       <div
                         style={{
-                          fontSize: "36px",
+                          fontSize: "clamp(28px, 8vw, 36px)",
                           fontWeight: 900,
                           display: "flex",
                           alignItems: "center",
                           justifyContent: "center",
-                          gap: "15px",
+                          gap: "clamp(8px, 3vw, 15px)",
                           color: "var(--text-primary)",
                           flexWrap: "nowrap",
                         }}
@@ -1489,7 +1523,7 @@ const MatchModal: FC<MatchModalProps> = ({ match: initialMatch, onClose }) => {
                         </span>
                         <span
                           style={{
-                            fontSize: "20px",
+                            fontSize: "clamp(16px, 4vw, 20px)",
                             color: "var(--text-secondary)",
                             fontWeight: 700,
                           }}
@@ -1614,9 +1648,6 @@ const MatchModal: FC<MatchModalProps> = ({ match: initialMatch, onClose }) => {
                                     letterSpacing: "1px",
                                     lineHeight: 1,
                                     opacity: timerPaused ? 0.7 : 1,
-                                    animation: !timerPaused && liveTimerSeconds <= 10 && isTimerCountdown
-                                      ? "livePulse 1s infinite"
-                                      : "none",
                                   }}
                                 >
                                   {timerPaused ? "⏸ " : ""}{formatLiveTimer(liveTimerSeconds)}
@@ -2737,11 +2768,6 @@ const MatchModal: FC<MatchModalProps> = ({ match: initialMatch, onClose }) => {
         @keyframes modalSlideUp {
             from { transform: translateY(20px); opacity: 0; }
             to { transform: translateY(0); opacity: 1; }
-        }
-        
-        @keyframes livePulse {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0.6; }
         }
         
         .custom-scrollbar::-webkit-scrollbar {

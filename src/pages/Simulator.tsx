@@ -11,7 +11,7 @@ import { useAuth, type Prediction } from '../context/AuthContext';
 import { useData } from '../components/context/DataContext';
 import { 
     Users,
-    CheckCircle, RotateCcw, Calendar, Zap
+    CheckCircle, RotateCcw, Calendar
 } from 'lucide-react';
 import { supabase } from '../services/supabaseClient';
 import LeagueDetailsModal from '../components/Modals/LeagueDetailsModal.tsx';
@@ -129,7 +129,6 @@ const MatchSimCard = ({ match, disabled, pred, userPrediction, updatePrediction,
     const isPreviouslySaved = userPrediction && userPrediction.scoreA !== '' && userPrediction.scoreB !== '';
     const timeLeftMs = msUntil(match.date, match.time);
     const isTimeout = match.status !== 'finished' && timeLeftMs <= 3600000;
-    const hours = Math.max(0, Math.floor(timeLeftMs / 3_600_000));
     const isCardDisabled = disabled || isTimeout || !!isPreviouslySaved || match.status === 'finished';
 
     const renderTeamText = (team: { name: string; course?: string; faculty?: string }) => {
@@ -207,9 +206,24 @@ const MatchSimCard = ({ match, disabled, pred, userPrediction, updatePrediction,
     };
 
     const formatFullDate = (dateStr: string) => {
-        const [year, month, day] = dateStr.split('-');
+        if (!dateStr) return '';
+        const parts = dateStr.includes('/') ? dateStr.split('/') : dateStr.split('-');
+        let day, month, year;
+        
+        if (dateStr.includes('/')) {
+            // Formato DD/MM/YYYY
+            [day, month, year] = parts;
+        } else {
+            // Formato YYYY-MM-DD
+            [year, month, day] = parts;
+        }
+        
         const months = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'];
-        return `${day} DE ${months[parseInt(month) - 1]}. DE ${year}`;
+        const monthIndex = parseInt(month) - 1;
+        
+        if (monthIndex < 0 || monthIndex > 11) return dateStr;
+        
+        return `${day} DE ${months[monthIndex]} DE ${year}`;
     };
 
     const isTenisMesa = match.sport.includes('Tênis de Mesa') || match.sport.includes('Tenis de Mesa');
@@ -274,38 +288,67 @@ const MatchSimCard = ({ match, disabled, pred, userPrediction, updatePrediction,
             height: '100%',
         }}>
             {/* Header */}
-            <div style={{ padding: '16px 18px', borderBottom: '1px solid rgba(255,255,255,0.06)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <div style={{ fontSize: '12px', fontWeight: 700, color: 'rgba(255,255,255,0.8)' }}>
-                    {formatFullDate(match.date)}, {match.time}
+            <div style={{ padding: '16px 18px', borderBottom: '1px solid rgba(255,255,255,0.06)', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <div style={{ fontSize: '12px', fontWeight: 700, color: 'rgba(255,255,255,0.8)' }}>
+                        {formatFullDate(match.date)}{match.time ? `, ${match.time}` : ''}
+                    </div>
+                    {match.status === 'finished' && (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: 700, color: '#4ade80' }}>
+                            ENCERRADO
+                        </div>
+                    )}
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: 700, color: match.status === 'finished' ? '#4ade80' : isTimeout ? '#ef4444' : '#ffd700' }}>
-                    {match.status === 'finished' ? <>ENCERRADO</> : isTimeout ? <>TEMPO ESGOTADO</> : <><Zap size={14} /> {hours === 0 ? 'EM BREVE' : `FALTA ${hours}H`}</>}
-                </div>
+                {match.location && (
+                    <div style={{ fontSize: '11px', fontWeight: 600, color: 'rgba(255,255,255,0.5)' }}>
+                        📍 {match.location}
+                    </div>
+                )}
             </div>
 
             {/* Central Area */}
-            <div className="central-area" style={{ padding: '32px 18px', display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center', gap: '16px' }}>
-                {/* Team A */}
-                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px', opacity: isCardDisabled ? (isPreviouslySaved || match.status === 'finished' ? 1 : 0.5) : 1 }}>
-                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
-                        <div className="team-emblem">
-                            <TeamEmblem team={match.teamA} size={80} />
-                        </div>
-                        <div className="team-name" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px', textAlign: 'center', maxWidth: '120px' }}>
-                            {renderTeamText(match.teamA)}
-                        </div>
+            <div className="central-area" style={{ 
+                padding: '20px 12px', 
+                display: 'flex', 
+                alignItems: 'center', 
+                justifyContent: 'space-between',
+                gap: '12px' 
+            }}>
+                {/* Team A - Left Side */}
+                <div style={{ 
+                    display: 'flex', 
+                    flexDirection: 'column', 
+                    alignItems: 'center', 
+                    gap: '8px', 
+                    flex: '0 0 auto',
+                    opacity: isCardDisabled ? (isPreviouslySaved || match.status === 'finished' ? 1 : 0.5) : 1 
+                }}>
+                    <div className="team-emblem" style={{ width: 'clamp(50px, 12vw, 70px)', height: 'clamp(50px, 12vw, 70px)' }}>
+                        <TeamEmblem team={match.teamA} size={70} />
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <div className="team-name" style={{ 
+                        display: 'flex', 
+                        flexDirection: 'column', 
+                        alignItems: 'center', 
+                        gap: '1px', 
+                        textAlign: 'center', 
+                        maxWidth: 'clamp(70px, 20vw, 100px)',
+                        fontSize: 'clamp(10px, 2.5vw, 13px)',
+                        lineHeight: 1.2
+                    }}>
+                        {renderTeamText(match.teamA)}
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '4px', marginTop: '4px' }}>
                         {match.status !== 'finished' && (
-                            <button disabled={isCardDisabled} style={{ background: 'none', border: 'none', color: isCardDisabled ? 'rgba(255,255,255,0.3)' : 'white', fontSize: '16px', cursor: isCardDisabled ? 'not-allowed' : 'pointer', padding: '4px', transition: 'color 0.2s', visibility: isCardDisabled && (isPreviouslySaved || isTimeout) ? 'hidden' : 'visible' }}
+                            <button disabled={isCardDisabled} style={{ background: 'none', border: 'none', color: isCardDisabled ? 'rgba(255,255,255,0.3)' : 'white', fontSize: 'clamp(12px, 3vw, 14px)', cursor: isCardDisabled ? 'not-allowed' : 'pointer', padding: '2px', transition: 'color 0.2s', visibility: isCardDisabled && (isPreviouslySaved || isTimeout) ? 'hidden' : 'visible' }}
                                 onClick={() => { if (isCardDisabled) return; const n = String(Math.max(0, (pred?.scoreA === '' ? 0 : Number(pred?.scoreA || 0)) - 1)); updatePrediction(match.id, 'scoreA', n); setLocalA(n); }}
                                 onMouseEnter={(e) => { if (!isCardDisabled) e.currentTarget.style.color = 'rgba(255,255,255,0.6)'; }}
                                 onMouseLeave={(e) => { if (!isCardDisabled) e.currentTarget.style.color = 'white'; }}
                             >&lt;</button>
                         )}
-                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px' }}>
+                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px' }}>
                             {match.status === 'finished' ? (
-                                <div style={{ width: '48px', height: '48px', border: '2px solid white', borderRadius: '6px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '24px', fontWeight: 900, color: 'white', background: 'rgba(255,255,255,0.1)' }}>
+                                <div style={{ width: 'clamp(35px, 9vw, 42px)', height: 'clamp(35px, 9vw, 42px)', border: '2px solid white', borderRadius: '6px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'clamp(16px, 4.5vw, 20px)', fontWeight: 900, color: 'white', background: 'rgba(255,255,255,0.1)' }}>
                                     {pred?.scoreA ?? '-'}
                                 </div>
                             ) : (
@@ -316,13 +359,12 @@ const MatchSimCard = ({ match, disabled, pred, userPrediction, updatePrediction,
                                     onChange={(e) => { const raw = e.target.value.replace(/[^0-9]/g,''); setLocalA(raw); if (raw === '') { updatePrediction(match.id,'scoreA',''); return; } const n = parseInt(raw,10); const c = String(Math.min(n, maxAllowedA)); if (c !== raw) setLocalA(c); updatePrediction(match.id,'scoreA',c); }}
                                     onFocus={(e) => { focusedField.current = 'A'; e.target.select(); }}
                                     onBlur={() => { focusedField.current = null; }}
-                                    style={{ width:'48px', height:'48px', border:`2px solid ${localA !== '' && Number(localA) === maxAllowedA && maxScore < 99 ? '#ef4444' : 'white'}`, borderRadius:'6px', fontSize:'24px', fontWeight:900, color: localA !== '' && Number(localA) === maxAllowedA && maxScore < 99 ? '#ef4444' : 'white', background:'transparent', textAlign:'center', outline:'none', cursor: isCardDisabled ? 'not-allowed' : 'text', boxSizing:'border-box', transition:'border-color 0.2s, color 0.2s' }}
+                                    style={{ width:'clamp(35px, 9vw, 42px)', height:'clamp(35px, 9vw, 42px)', border:`2px solid ${localA !== '' && Number(localA) === maxAllowedA && maxScore < 99 ? '#ef4444' : 'white'}`, borderRadius:'6px', fontSize:'clamp(16px, 4.5vw, 20px)', fontWeight:900, color: localA !== '' && Number(localA) === maxAllowedA && maxScore < 99 ? '#ef4444' : 'white', background:'transparent', textAlign:'center', outline:'none', cursor: isCardDisabled ? 'not-allowed' : 'text', boxSizing:'border-box', transition:'border-color 0.2s, color 0.2s' }}
                                 />
                             )}
-                            {match.status === 'finished' && <div style={{ fontSize: '11px', fontWeight: 700, color: 'rgba(255,255,255,0.5)' }}>PALPITE</div>}
                         </div>
                         {match.status !== 'finished' && (
-                            <button disabled={isCardDisabled} style={{ background: 'none', border: 'none', color: isCardDisabled ? 'rgba(255,255,255,0.3)' : 'white', fontSize: '16px', cursor: isCardDisabled ? 'not-allowed' : 'pointer', padding: '4px', transition: 'color 0.2s', visibility: isCardDisabled && (isPreviouslySaved || isTimeout) ? 'hidden' : 'visible' }}
+                            <button disabled={isCardDisabled} style={{ background: 'none', border: 'none', color: isCardDisabled ? 'rgba(255,255,255,0.3)' : 'white', fontSize: 'clamp(12px, 3vw, 14px)', cursor: isCardDisabled ? 'not-allowed' : 'pointer', padding: '2px', transition: 'color 0.2s', visibility: isCardDisabled && (isPreviouslySaved || isTimeout) ? 'hidden' : 'visible' }}
                                 onClick={() => { if (isCardDisabled) return; const curr = pred?.scoreA === '' ? 0 : Number(pred?.scoreA || 0); const n = String(Math.min(curr + 1, maxAllowedA)); updatePrediction(match.id, 'scoreA', n); setLocalA(n); }}
                                 onMouseEnter={(e) => { if (!isCardDisabled) e.currentTarget.style.color = 'rgba(255,255,255,0.6)'; }}
                                 onMouseLeave={(e) => { if (!isCardDisabled) e.currentTarget.style.color = 'white'; }}
@@ -331,13 +373,20 @@ const MatchSimCard = ({ match, disabled, pred, userPrediction, updatePrediction,
                     </div>
                 </div>
 
-                {/* Center */}
-                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px' }}>
-                    <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                {/* Center - Sport Info and VS */}
+                <div style={{ 
+                    display: 'flex', 
+                    flexDirection: 'column', 
+                    alignItems: 'center', 
+                    gap: '8px',
+                    flex: '1 1 auto',
+                    minWidth: '0'
+                }}>
+                    <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px' }}>
                         {isTenisMesa && (
-                            <div className="md5-tooltip-container" style={{ margin: '0 auto 8px' }}>
-                                <span style={{ fontSize: '13px', fontWeight: 800, color: 'white' }}>MD5</span>
-                                <div style={{ width: '14px', height: '14px', borderRadius: '50%', border: '1.5px solid rgba(255,255,255,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '10px', color: 'rgba(255,255,255,0.8)', fontWeight: 'bold' }}>
+                            <div className="md5-tooltip-container" style={{ margin: '0 auto 4px' }}>
+                                <span style={{ fontSize: 'clamp(10px, 2.5vw, 12px)', fontWeight: 800, color: 'white' }}>MD5</span>
+                                <div style={{ width: '12px', height: '12px', borderRadius: '50%', border: '1.5px solid rgba(255,255,255,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '8px', color: 'rgba(255,255,255,0.8)', fontWeight: 'bold' }}>
                                     i
                                 </div>
                                 <div className="md5-tooltip-text">
@@ -346,9 +395,9 @@ const MatchSimCard = ({ match, disabled, pred, userPrediction, updatePrediction,
                             </div>
                         )}
                         {match.sport === 'Caratê' && (
-                            <div className="md5-tooltip-container" style={{ margin: '0 auto 8px' }}>
-                                <span style={{ fontSize: '13px', fontWeight: 800, color: 'white' }}>REGRAS</span>
-                                <div style={{ width: '14px', height: '14px', borderRadius: '50%', border: '1.5px solid rgba(255,255,255,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '10px', color: 'rgba(255,255,255,0.8)', fontWeight: 'bold' }}>
+                            <div className="md5-tooltip-container" style={{ margin: '0 auto 4px' }}>
+                                <span style={{ fontSize: 'clamp(10px, 2.5vw, 12px)', fontWeight: 800, color: 'white' }}>REGRAS</span>
+                                <div style={{ width: '12px', height: '12px', borderRadius: '50%', border: '1.5px solid rgba(255,255,255,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '8px', color: 'rgba(255,255,255,0.8)', fontWeight: 'bold' }}>
                                     i
                                 </div>
                                 <div className="md5-tooltip-text" style={{ fontSize: '10px' }}>
@@ -357,9 +406,9 @@ const MatchSimCard = ({ match, disabled, pred, userPrediction, updatePrediction,
                             </div>
                         )}
                         {match.sport === 'Judô' && (
-                            <div className="md5-tooltip-container" style={{ margin: '0 auto 8px' }}>
-                                <span style={{ fontSize: '13px', fontWeight: 800, color: 'white' }}>REGRAS</span>
-                                <div style={{ width: '14px', height: '14px', borderRadius: '50%', border: '1.5px solid rgba(255,255,255,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '10px', color: 'rgba(255,255,255,0.8)', fontWeight: 'bold' }}>
+                            <div className="md5-tooltip-container" style={{ margin: '0 auto 4px' }}>
+                                <span style={{ fontSize: 'clamp(10px, 2.5vw, 12px)', fontWeight: 800, color: 'white' }}>REGRAS</span>
+                                <div style={{ width: '12px', height: '12px', borderRadius: '50%', border: '1.5px solid rgba(255,255,255,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '8px', color: 'rgba(255,255,255,0.8)', fontWeight: 'bold' }}>
                                     i
                                 </div>
                                 <div className="md5-tooltip-text" style={{ textAlign: 'left', width: '220px', fontSize: '9px' }}>
@@ -372,62 +421,79 @@ const MatchSimCard = ({ match, disabled, pred, userPrediction, updatePrediction,
                                 </div>
                             </div>
                         )}
-                        <div style={{ fontSize: '12px', fontWeight: 700, color: 'rgba(255,255,255,0.7)', textAlign: 'center' }}>
-                            {match.sport} {match.category}
+                        <div style={{ fontSize: 'clamp(9px, 2.2vw, 11px)', fontWeight: 700, color: 'rgba(255,255,255,0.7)', textAlign: 'center', lineHeight: 1.2 }}>
+                            {match.sport}
+                        </div>
+                        <div style={{ fontSize: 'clamp(8px, 2vw, 10px)', fontWeight: 600, color: 'rgba(255,255,255,0.5)', textAlign: 'center' }}>
+                            {match.category}
                         </div>
                         {['Vôlei', 'Vôlei de Praia', 'Futevôlei', 'Beach Tennis'].includes(match.sport) && match.stage && (
-                            <div style={{ fontSize: '11px', fontWeight: 700, textAlign: 'center', marginTop: '2px', color: match.stage === 'Fase Final' ? '#f59e0b' : 'var(--accent-color)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                                {match.stage === 'Fase Final' ? '🏆 Fase Final' : '📋 Fase de Classificação'}
+                            <div style={{ fontSize: 'clamp(8px, 2vw, 10px)', fontWeight: 700, textAlign: 'center', marginTop: '2px', color: match.stage === 'Fase Final' ? '#f59e0b' : 'var(--accent-color)', textTransform: 'uppercase', letterSpacing: '0.3px' }}>
+                                {match.stage === 'Fase Final' ? '🏆 Final' : '📋 Classif.'}
                             </div>
                         )}
                     </div>
                     {match.status === 'finished' ? (
-                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px' }}>
-                            <div style={{ fontSize: '28px', fontWeight: 900, color: 'white', whiteSpace: 'nowrap' }}>{match.scoreA} × {match.scoreB}</div>
-                            <div style={{ fontSize: '11px', fontWeight: 700, color: '#4ade80' }}>RESULTADO FINAL</div>
+                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px' }}>
+                            <div style={{ fontSize: 'clamp(20px, 5vw, 24px)', fontWeight: 900, color: 'white', whiteSpace: 'nowrap' }}>{match.scoreA} × {match.scoreB}</div>
+                            <div style={{ fontSize: 'clamp(8px, 2vw, 10px)', fontWeight: 700, color: '#4ade80' }}>RESULTADO</div>
                         </div>
                     ) : (
-                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px' }}>
-                            <div style={{ fontSize: '28px', fontWeight: 300, color: 'rgba(255,255,255,0.4)' }}>×</div>
+                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px' }}>
+                            <div style={{ fontSize: 'clamp(20px, 5vw, 24px)', fontWeight: 300, color: 'rgba(255,255,255,0.4)' }}>×</div>
                             {(maxScore < 99 || isKarate) && (
                                 <div style={{
-                                    fontSize: '10px',
+                                    fontSize: 'clamp(7px, 1.8vw, 9px)',
                                     fontWeight: 700,
                                     color: (isKarate || isBestOf) ? '#f59e0b' : 'rgba(255,255,255,0.4)',
                                     textAlign: 'center',
-                                    lineHeight: 1.3,
+                                    lineHeight: 1.2,
                                     whiteSpace: 'nowrap',
                                 }}>
                                     {isKarate 
-                                        ? `DIF. MÁX 8 pts` 
-                                        : (isBestOf ? `MX ${maxScore} ${scoreUnit}` : `MÁX ${maxScore} ${scoreUnit}`)}
+                                        ? `DIF. MÁX 8` 
+                                        : (isBestOf ? `MX ${maxScore}` : `MÁX ${maxScore}`)}
                                 </div>
                             )}
                         </div>
                     )}
                 </div>
 
-                {/* Team B */}
-                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px', opacity: isCardDisabled ? (isPreviouslySaved || match.status === 'finished' ? 1 : 0.5) : 1 }}>
-                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
-                        <div className="team-emblem">
-                            <TeamEmblem team={match.teamB} size={80} />
-                        </div>
-                        <div className="team-name" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px', textAlign: 'center', maxWidth: '120px' }}>
-                            {renderTeamText(match.teamB)}
-                        </div>
+                {/* Team B - Right Side */}
+                <div style={{ 
+                    display: 'flex', 
+                    flexDirection: 'column', 
+                    alignItems: 'center', 
+                    gap: '8px',
+                    flex: '0 0 auto',
+                    opacity: isCardDisabled ? (isPreviouslySaved || match.status === 'finished' ? 1 : 0.5) : 1 
+                }}>
+                    <div className="team-emblem" style={{ width: 'clamp(50px, 12vw, 70px)', height: 'clamp(50px, 12vw, 70px)' }}>
+                        <TeamEmblem team={match.teamB} size={70} />
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <div className="team-name" style={{ 
+                        display: 'flex', 
+                        flexDirection: 'column', 
+                        alignItems: 'center', 
+                        gap: '1px', 
+                        textAlign: 'center', 
+                        maxWidth: 'clamp(70px, 20vw, 100px)',
+                        fontSize: 'clamp(10px, 2.5vw, 13px)',
+                        lineHeight: 1.2
+                    }}>
+                        {renderTeamText(match.teamB)}
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '4px', marginTop: '4px' }}>
                         {match.status !== 'finished' && (
-                            <button disabled={isCardDisabled} style={{ background: 'none', border: 'none', color: isCardDisabled ? 'rgba(255,255,255,0.3)' : 'white', fontSize: '16px', cursor: isCardDisabled ? 'not-allowed' : 'pointer', padding: '4px', transition: 'color 0.2s', visibility: isCardDisabled && (isPreviouslySaved || isTimeout) ? 'hidden' : 'visible' }}
+                            <button disabled={isCardDisabled} style={{ background: 'none', border: 'none', color: isCardDisabled ? 'rgba(255,255,255,0.3)' : 'white', fontSize: 'clamp(12px, 3vw, 14px)', cursor: isCardDisabled ? 'not-allowed' : 'pointer', padding: '2px', transition: 'color 0.2s', visibility: isCardDisabled && (isPreviouslySaved || isTimeout) ? 'hidden' : 'visible' }}
                                 onClick={() => { if (isCardDisabled) return; const n = String(Math.max(0, (pred?.scoreB === '' ? 0 : Number(pred?.scoreB || 0)) - 1)); updatePrediction(match.id, 'scoreB', n); setLocalB(n); }}
                                 onMouseEnter={(e) => { if (!isCardDisabled) e.currentTarget.style.color = 'rgba(255,255,255,0.6)'; }}
                                 onMouseLeave={(e) => { if (!isCardDisabled) e.currentTarget.style.color = 'white'; }}
                             >&lt;</button>
                         )}
-                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px' }}>
+                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px' }}>
                             {match.status === 'finished' ? (
-                                <div style={{ width: '48px', height: '48px', border: '2px solid white', borderRadius: '6px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '24px', fontWeight: 900, color: 'white', background: 'rgba(255,255,255,0.1)' }}>
+                                <div style={{ width: 'clamp(35px, 9vw, 42px)', height: 'clamp(35px, 9vw, 42px)', border: '2px solid white', borderRadius: '6px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 'clamp(16px, 4.5vw, 20px)', fontWeight: 900, color: 'white', background: 'rgba(255,255,255,0.1)' }}>
                                     {pred?.scoreB ?? '-'}
                                 </div>
                             ) : (
@@ -438,13 +504,12 @@ const MatchSimCard = ({ match, disabled, pred, userPrediction, updatePrediction,
                                     onChange={(e) => { const raw = e.target.value.replace(/[^0-9]/g,''); setLocalB(raw); if (raw === '') { updatePrediction(match.id,'scoreB',''); return; } const n = parseInt(raw,10); const c = String(Math.min(n, maxAllowedB)); if (c !== raw) setLocalB(c); updatePrediction(match.id,'scoreB',c); }}
                                     onFocus={(e) => { focusedField.current = 'B'; e.target.select(); }}
                                     onBlur={() => { focusedField.current = null; }}
-                                    style={{ width:'48px', height:'48px', border:`2px solid ${localB !== '' && Number(localB) === maxAllowedB && maxScore < 99 ? '#ef4444' : 'white'}`, borderRadius:'6px', fontSize:'24px', fontWeight:900, color: localB !== '' && Number(localB) === maxAllowedB && maxScore < 99 ? '#ef4444' : 'white', background:'transparent', textAlign:'center', outline:'none', cursor: isCardDisabled ? 'not-allowed' : 'text', boxSizing:'border-box', transition:'border-color 0.2s, color 0.2s' }}
+                                    style={{ width:'clamp(35px, 9vw, 42px)', height:'clamp(35px, 9vw, 42px)', border:`2px solid ${localB !== '' && Number(localB) === maxAllowedB && maxScore < 99 ? '#ef4444' : 'white'}`, borderRadius:'6px', fontSize:'clamp(16px, 4.5vw, 20px)', fontWeight:900, color: localB !== '' && Number(localB) === maxAllowedB && maxScore < 99 ? '#ef4444' : 'white', background:'transparent', textAlign:'center', outline:'none', cursor: isCardDisabled ? 'not-allowed' : 'text', boxSizing:'border-box', transition:'border-color 0.2s, color 0.2s' }}
                                 />
                             )}
-                            {match.status === 'finished' && <div style={{ fontSize: '11px', fontWeight: 700, color: 'rgba(255,255,255,0.5)' }}>PALPITE</div>}
                         </div>
                         {match.status !== 'finished' && (
-                            <button disabled={isCardDisabled} style={{ background: 'none', border: 'none', color: isCardDisabled ? 'rgba(255,255,255,0.3)' : 'white', fontSize: '16px', cursor: isCardDisabled ? 'not-allowed' : 'pointer', padding: '4px', transition: 'color 0.2s', visibility: isCardDisabled && (isPreviouslySaved || isTimeout) ? 'hidden' : 'visible' }}
+                            <button disabled={isCardDisabled} style={{ background: 'none', border: 'none', color: isCardDisabled ? 'rgba(255,255,255,0.3)' : 'white', fontSize: 'clamp(12px, 3vw, 14px)', cursor: isCardDisabled ? 'not-allowed' : 'pointer', padding: '2px', transition: 'color 0.2s', visibility: isCardDisabled && (isPreviouslySaved || isTimeout) ? 'hidden' : 'visible' }}
                                 onClick={() => { if (isCardDisabled) return; const curr = pred?.scoreB === '' ? 0 : Number(pred?.scoreB || 0); const n = String(Math.min(curr + 1, maxAllowedB)); updatePrediction(match.id, 'scoreB', n); setLocalB(n); }}
                                 onMouseEnter={(e) => { if (!isCardDisabled) e.currentTarget.style.color = 'rgba(255,255,255,0.6)'; }}
                                 onMouseLeave={(e) => { if (!isCardDisabled) e.currentTarget.style.color = 'white'; }}

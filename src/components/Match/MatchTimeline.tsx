@@ -7249,19 +7249,6 @@ const MatchTimeline: FC<MatchTimelineProps> = ({ matchId }) => {
                     .player-list::-webkit-scrollbar-thumb:hover {
                         background: var(--text-secondary);
                     }
-                    
-                    @keyframes pulse {
-                        0%, 100% {
-                            opacity: 1;
-                        }
-                        50% {
-                            opacity: 0.5;
-                        }
-                    }
-                    
-                    .pulse-animation {
-                        animation: pulse 1.5s ease-in-out infinite;
-                    }
 
                     .timeline-list-beauty {
                         position: relative;

@@ -26,6 +26,18 @@
   padding: 0;
 }
 
+/* Remover TODAS as animações de piscar/pulse */
+*, *::before, *::after {
+  animation: none !important;
+}
+
+/* Garantir que imagens não pisquem durante carregamento */
+img {
+  opacity: 1 !important;
+  transition: none !important;
+  animation: none !important;
+}
+
 body {
   font-family: var(--font-family);
   background-color: var(--bg-main);

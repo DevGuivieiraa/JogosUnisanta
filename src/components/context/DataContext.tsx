@@ -73,6 +73,7 @@ interface DataContextType {
   athletes: Athlete[];
   addAthlete: (athlete: Athlete) => void;
   removeAthlete: (id: string) => void;
+  fetchAthletesPaginated: (page: number, pageSize: number, courseFilter?: string) => Promise<{ athletes: Athlete[], total: number }>;
   customEmblems: Record<string, string>;
   addCustomEmblem: (course: string, base64: string) => void;
   matches: Match[];
@@ -219,7 +220,8 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({
         // Fetch Athletes
         const { data: athletesData, error: athletesError } = await supabase
           .from("athletes")
-          .select("*");
+          .select("*")
+          .limit(5000);
         if (athletesData && !athletesError) {
           setAthletes(
             athletesData.map((a) => ({
@@ -375,6 +377,41 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({
   const removeAthlete = async (id: string) => {
     setAthletes((prev) => prev.filter((a) => a.id !== id));
     await supabase.from("athletes").delete().match({ id });
+  };
+
+  const fetchAthletesPaginated = async (page: number, pageSize: number, courseFilter?: string) => {
+    const from = (page - 1) * pageSize;
+    const to = from + pageSize - 1;
+
+    let query = supabase
+      .from("athletes")
+      .select("*", { count: 'exact' });
+
+    if (courseFilter) {
+      query = query.eq('course', courseFilter);
+    }
+
+    const { data, error, count } = await query
+      .order('course', { ascending: true })
+      .order('first_name', { ascending: true })
+      .range(from, to);
+
+    if (error) {
+      console.error("Erro ao buscar atletas paginados:", error);
+      return { athletes: [], total: 0 };
+    }
+
+    const athletes = (data || []).map((a) => ({
+      id: a.id,
+      firstName: a.first_name,
+      lastName: a.last_name,
+      institution: normalizeInstitution(a.institution),
+      course: a.course,
+      sports: a.sports,
+      sex: a.sex,
+    }));
+
+    return { athletes, total: count || 0 };
   };
 
   const addFeaturedAthlete = async (athlete: FeaturedAthlete) => {
@@ -779,6 +816,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({
         athletes,
         addAthlete,
         removeAthlete,
+        fetchAthletesPaginated,
         customEmblems,
         addCustomEmblem,
         matches,
