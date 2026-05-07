@@ -20,7 +20,6 @@ const NOTIF_TYPES: { key: keyof UserNotifPreferences; label: string; desc: strin
     { key: 'notif_general_news', label: 'Notícias Gerais',     desc: 'Novidades publicadas no site',                 icon: '📰' },
     { key: 'notif_bolao',        label: 'Bolão',               desc: 'Abertura, prazo e resultados do bolão',        icon: '🎯' },
     { key: 'notif_palpitometro', label: 'Palpitômetro',        desc: 'Atualização de ranking e pontuação',          icon: '⭐' },
-    { key: 'notif_torcida',      label: 'Torcida',             desc: 'Curtidas, comentários e publicações',          icon: '💬' },
 ];
 
 const NotificationPreferencesTab: FC<NotifPrefTabProps> = ({ preferences, courses, onUpdate }) => {

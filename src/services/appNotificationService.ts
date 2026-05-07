@@ -19,7 +19,6 @@ export interface UserNotifPreferences {
   notif_general_news: boolean;
   notif_bolao: boolean;
   notif_palpitometro: boolean;
-  notif_torcida: boolean;
   watched_courses: string[];
   updated_at: string;
 }
@@ -30,7 +29,6 @@ export const DEFAULT_PREFS: Omit<UserNotifPreferences, 'user_id' | 'updated_at'>
   notif_general_news: true,
   notif_bolao: true,
   notif_palpitometro: true,
-  notif_torcida: true,
   watched_courses: [],
 };
 
