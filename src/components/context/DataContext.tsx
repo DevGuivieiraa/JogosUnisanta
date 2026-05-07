@@ -142,10 +142,10 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({
 
   // Supabase Initial Fetch
   useEffect(() => {
-    const fetchData = async () => {
-      if (isSavingRef.current) return; // Não sobrescreve o estado local enquanto uma gravação está em curso
+    const fetchMatchesData = async () => {
+      if (isSavingRef.current) return;
       try {
-        // Fetch Matches
+        // Fetch Matches & Events (Live Data)
         const { data: matchesData, error: matchesError } = await supabase
           .from("matches")
           .select("*")
@@ -190,8 +190,31 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({
           });
         }
 
-        // Fetch Courses — substitui completamente pelo banco (fonte da verdade)
-        // Guard: não sobrescreve durante add/remove de curso
+        // Fetch MVP Votes (Live Data)
+        const { data: mvpVotesData, error: mvpVotesError } = await supabase
+          .from("mvp_votes")
+          .select("*")
+          .order("created_at", { ascending: false });
+        if (mvpVotesData && !mvpVotesError) {
+          setMvpVotes(
+            mvpVotesData.map((row: any) => ({
+              id: row.id,
+              matchId: row.match_id,
+              candidateId: row.candidate_id,
+              voterUserId: row.voter_user_id,
+              voterEmail: row.voter_email || null,
+            })),
+          );
+        }
+      } catch (error) {
+        console.error("Error fetching live data:", error);
+      }
+    };
+
+    const fetchSecondaryData = async () => {
+      if (isSavingRef.current) return;
+      try {
+        // Fetch Courses
         let fetchedCourses: string[] = [];
         if (!isSavingCoursesRef.current) {
           const { data: coursesData, error: coursesError } = await supabase
@@ -217,7 +240,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({
           fetchedCourses = latestCoursesRef.current;
         }
 
-        // Fetch Athletes (buscar TODOS os atletas, sem limite)
+        // Fetch Athletes
         let allAthletes: any[] = [];
         let from = 0;
         const pageSize = 1000;
@@ -231,26 +254,18 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({
             .order('course', { ascending: true })
             .order('first_name', { ascending: true });
 
-          if (athletesError) {
-            console.error("Error fetching athletes:", athletesError);
-            break;
-          }
+          if (athletesError) break;
 
           if (athletesData && athletesData.length > 0) {
             allAthletes = [...allAthletes, ...athletesData];
             from += pageSize;
-            
-            // Se retornou menos que pageSize, não há mais registros
-            if (athletesData.length < pageSize) {
-              hasMore = false;
-            }
+            if (athletesData.length < pageSize) hasMore = false;
           } else {
             hasMore = false;
           }
         }
 
         if (allAthletes.length > 0) {
-          console.log(`Total de atletas carregados: ${allAthletes.length}`);
           setAthletes(
             allAthletes.map((a) => ({
               id: a.id,
@@ -272,7 +287,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({
           const rankingMap = new Map<string, number>();
           rankingData.forEach((r: any) => rankingMap.set(r.course, r.points || 0));
 
-          const reconciledRanking = fetchedCourses.map(c => ({
+          const reconciledRanking = latestCoursesRef.current.map(c => ({
              course: c,
              points: rankingMap.get(c) || 0
           }));
@@ -300,58 +315,49 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({
               course: a.course,
               sport: a.sport,
               reason: a.reason,
-            }))
-          );
-        }
-
-        const { data: mvpData, error: mvpError } = await supabase
-          .from("match_mvp_candidates")
-          .select("*")
-          .order("created_at", { ascending: false });
-        if (mvpData && !mvpError) {
-          setMvpCandidates(
-            mvpData.map((row: any) => ({
-              id: row.id,
-              matchId: row.match_id,
-              sport: row.sport,
-              playerName: row.player_name,
-              teamId: row.team_id,
-              teamName: row.team_name,
-              institution: row.institution,
-              course: row.course,
-              points: row.points || 0,
-              votes: row.votes || 0,
             })),
           );
         }
 
-        const { data: mvpVotesData, error: mvpVotesError } = await supabase
-          .from("match_mvp_votes")
+        // Fetch MVP Candidates
+        const { data: mvpCandData, error: mvpCandError } = await supabase
+          .from("mvp_candidates")
           .select("*")
-          .order("created_at", { ascending: false });
-        if (mvpVotesData && !mvpVotesError) {
-          setMvpVotes(
-            mvpVotesData.map((row: any) => ({
-              id: row.id,
-              matchId: row.match_id,
-              candidateId: row.candidate_id,
-              voterUserId: row.voter_user_id,
-              voterEmail: row.voter_email || null,
+          .order("votes", { ascending: false });
+        if (mvpCandData && !mvpCandError) {
+          setMvpCandidates(
+            mvpCandData.map((c: any) => ({
+              id: c.id,
+              matchId: c.match_id,
+              sport: c.sport,
+              playerName: c.player_name,
+              teamId: c.team_id,
+              teamName: c.team_name,
+              institution: c.institution,
+              course: c.course,
+              points: c.points,
+              votes: c.votes,
             })),
           );
         }
       } catch (error) {
-        console.error("Error fetching data:", error);
+        console.error("Error fetching secondary data:", error);
       }
     };
 
-    fetchData();
+    // Initial load
+    fetchMatchesData();
+    fetchSecondaryData();
 
-    // Polling para atualizações em tempo real (a cada 3 segundos)
-    const interval = setInterval(fetchData, 3000);
+    // Polling Intervals
+    const liveInterval = setInterval(fetchMatchesData, 5000); // Gols e pontos: 5 segundos
+    const secondaryInterval = setInterval(fetchSecondaryData, 300000); // Ranking, Atletas, MVP: 5 minutos
 
-    return () => clearInterval(interval);
-  }, []);
+    return () => {
+      clearInterval(liveInterval);
+      clearInterval(secondaryInterval);
+    };
+  }, [normalizeInstitution]);
 
   const addCourse = async (course: string, emblem_url?: string) => {
     const [name, university] = course.split(" - ");
