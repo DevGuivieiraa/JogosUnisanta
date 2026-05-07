@@ -22,11 +22,12 @@ const ModalDetalhes: FC<ModalDetalhesProps> = ({ isOpen, onClose, courseData }) 
             const fetchCourseStats = async () => {
                 setLoading(true);
                 try {
-                    // Buscar atletas do curso diretamente no Supabase
+                    // Buscar atletas do curso e instituição específicos no Supabase
                     const { count, error } = await supabase
                         .from('athletes')
                         .select('*', { count: 'exact', head: true })
-                        .eq('course', courseData.name);
+                        .eq('course', courseData.name)
+                        .eq('institution', courseData.university);
 
                     if (error) {
                         console.error('Erro ao buscar atletas do curso:', error);
