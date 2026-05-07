@@ -729,3 +729,337 @@ button {
     font-size: 14px !important;
   }
 }
+
+/* =========================================
+   MATCH TIMELINE - RESPONSIVIDADE MELHORADA
+   ========================================= */
+
+@media (max-width: 768px) {
+  /* Placar - Layout mais compacto */
+  .match-timeline-scoreboard {
+    flex-direction: column !important;
+    padding: 16px !important;
+    gap: 12px !important;
+  }
+
+  /* Times lado a lado no mobile */
+  .match-timeline-teams-container {
+    display: flex !important;
+    flex-direction: row !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    width: 100% !important;
+    gap: 8px !important;
+  }
+
+  /* Timer no topo no mobile */
+  .match-timeline-time-display {
+    order: -1 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    flex-direction: row !important;
+    justify-content: center !important;
+    gap: 8px !important;
+  }
+
+  /* Score menor no mobile */
+  .match-timeline-score {
+    font-size: 42px !important;
+  }
+
+  /* Nome do time menor */
+  .match-timeline-team-name {
+    font-size: 0.95rem !important;
+    line-height: 1.2 !important;
+    word-break: break-word !important;
+  }
+
+  /* Botões de controle - grid de 2 colunas */
+  .match-timeline-control-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 8px !important;
+  }
+
+  /* Botões de eventos - grid de 2 colunas */
+  .match-timeline-event-grid {
+    grid-template-columns: 1fr 1fr !important;
+    gap: 8px !important;
+  }
+
+  /* Seção de eventos com padding menor */
+  .match-timeline-event-section {
+    padding: 16px !important;
+  }
+
+  /* Container principal */
+  .match-timeline-root {
+    padding: 12px !important;
+  }
+
+  /* Garantir que botões tenham tamanho mínimo para toque */
+  .match-timeline-root button {
+    min-height: 44px !important;
+    font-size: 13px !important;
+    padding: 10px 12px !important;
+  }
+}
+
+@media (max-width: 480px) {
+  /* Score ainda menor em telas muito pequenas */
+  .match-timeline-score {
+    font-size: 36px !important;
+  }
+
+  /* Timer menor */
+  .match-timeline-minute {
+    font-size: 24px !important;
+  }
+
+  /* Nome do time ainda menor */
+  .match-timeline-team-name {
+    font-size: 0.85rem !important;
+  }
+
+  /* Seção de eventos com padding menor */
+  .match-timeline-event-section {
+    padding: 12px !important;
+  }
+
+  /* Botões de controle - 1 coluna em telas muito pequenas */
+  .match-timeline-control-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  /* Botões de eventos - 1 coluna */
+  .match-timeline-event-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  /* Timelines items - full width */
+  .timeline-item-beauty {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+}
+
+@media (max-width: 375px) {
+  /* Ajustes extremos para telas muito pequenas */
+  .match-timeline-scoreboard {
+    padding: 12px 8px !important;
+  }
+
+  .match-timeline-score {
+    font-size: 32px !important;
+  }
+
+  .match-timeline-team-name {
+    font-size: 0.75rem !important;
+  }
+
+  .match-timeline-root button {
+    font-size: 12px !important;
+    padding: 8px 10px !important;
+  }
+}
+
+/* =========================================
+   MATCH CARD - MELHORIAS MOBILE
+   ========================================= */
+
+@media (max-width: 480px) {
+  /* Match card mais compacto */
+  .match-card-wrapper {
+    padding: 12px !important;
+  }
+
+  /* Score menor */
+  .match-score {
+    font-size: 24px !important;
+    gap: 8px !important;
+  }
+
+  /* Nome do time menor */
+  .match-team-name {
+    font-size: 12px !important;
+  }
+
+  /* Emblemas menores */
+  .match-team-emblem {
+    height: 48px !important;
+    width: 48px !important;
+  }
+
+  /* Badge de esporte menor */
+  .match-sport-badge {
+    font-size: 10px !important;
+    padding: 3px 6px !important;
+  }
+}
+
+/* =========================================
+   MATCH MODAL - MELHORIAS MOBILE
+   ========================================= */
+
+@media (max-width: 768px) {
+  /* Modal ocupa tela inteira no mobile */
+  .match-modal-content {
+    max-width: 100vw !important;
+    width: 100% !important;
+    max-height: calc(100dvh - 16px) !important;
+    height: calc(100dvh - 16px) !important;
+    border-radius: 16px 16px 0 0 !important;
+    margin: 0 !important;
+    position: fixed !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    top: auto !important;
+  }
+
+  /* Garantir que o container scrollável funcione */
+  .match-modal-content .custom-scrollbar,
+  .match-modal-body {
+    flex: 1 !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    min-height: 0 !important;
+  }
+
+  /* Header do modal mais compacto */
+  .match-modal-header {
+    padding: 12px !important;
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+    flex-shrink: 0 !important;
+  }
+
+  /* Placar no header menor */
+  .match-modal-score-header {
+    flex-direction: row !important;
+    gap: 6px !important;
+    width: 100% !important;
+    justify-content: space-between !important;
+  }
+
+  /* Timeline no modal com scroll */
+  .match-modal-timeline {
+    max-height: 50vh !important;
+    overflow-y: auto !important;
+  }
+
+  /* Tabs do modal em linha com scroll */
+  .match-modal-tabs {
+    overflow-x: auto !important;
+    flex-wrap: nowrap !important;
+    padding-bottom: 4px !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+
+  .match-modal-tab {
+    flex: 0 0 auto !important;
+    white-space: nowrap !important;
+    padding: 10px 14px !important;
+    font-size: 12px !important;
+  }
+  
+  /* Ajustar emblemas e nomes dos times no modal */
+  .match-modal-team-display {
+    max-width: 30vw !important;
+    min-width: 0 !important;
+  }
+  
+  .match-modal-team-name {
+    font-size: clamp(10px, 2.5vw, 14px) !important;
+    line-height: 1.2 !important;
+  }
+  
+  .match-modal-team-faculty {
+    font-size: clamp(8px, 2vw, 10px) !important;
+  }
+}
+
+@media (max-width: 480px) {
+  /* Header ainda mais compacto */
+  .match-modal-header {
+    padding: 10px !important;
+  }
+
+  /* Nome do time menor */
+  .match-modal-team-name {
+    font-size: 10px !important;
+  }
+
+  /* Score menor */
+  .match-modal-score {
+    font-size: 20px !important;
+  }
+
+  /* Botões de ação menores */
+  .match-modal-action-btn {
+    padding: 8px 12px !important;
+    font-size: 12px !important;
+  }
+  
+  /* Emblemas menores */
+  .match-modal-emblem {
+    width: 40px !important;
+    height: 40px !important;
+  }
+}
+
+@media (max-width: 375px) {
+  /* Ajustes extremos para telas muito pequenas */
+  .match-modal-header {
+    padding: 8px !important;
+  }
+  
+  .match-modal-team-name {
+    font-size: 9px !important;
+  }
+  
+  .match-modal-score {
+    font-size: 18px !important;
+  }
+}
+
+/* =========================================
+   FIXES GERAIS PARA COMPONENTES DE MATCH
+   ========================================= */
+
+/* Prevenir que conteúdo quebre o layout em mobile */
+@media (max-width: 768px) {
+  /* Garantir que containers usem width correto */
+  .match-card-wrapper,
+  .match-modal-content,
+  .match-timeline-root {
+    max-width: 100% !important;
+    overflow-x: hidden !important;
+  }
+
+  /* Ajustar grids para serem responsivos */
+  [style*="gridTemplateColumns"] {
+    grid-template-columns: 1fr !important;
+  }
+
+  /* Flex containers devem quebrar linha */
+  [style*="display: flex"]:not([style*="flex-wrap"]) {
+    flex-wrap: wrap !important;
+  }
+
+  /* Garantir que textos não quebrem o layout */
+  .match-team-name,
+  .match-modal-team-name,
+  .match-timeline-team-name {
+    word-wrap: break-word !important;
+    overflow-wrap: break-word !important;
+    hyphens: auto !important;
+  }
+
+  /* Emblemas/logos não devem causar overflow */
+  .match-team-emblem img,
+  .match-modal-emblem img {
+    max-width: 100% !important;
+    height: auto !important;
+    object-fit: contain !important;
+  }
+}

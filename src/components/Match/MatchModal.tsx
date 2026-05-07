@@ -609,20 +609,24 @@ const MatchModal: FC<MatchModalProps> = ({ match: initialMatch, onClose }) => {
   const TeamHeaderDisplay = ({ team }: { team: any }) => {
     const emblemUrl = getTeamEmblem(team);
     return (
-      <div style={{ 
-        flex: '0 0 auto',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        gap: '6px',
-        minWidth: 0,
-        maxWidth: 'clamp(90px, 28vw, 140px)',
-        width: 'clamp(90px, 28vw, 140px)'
-      }}>
+      <div 
+        className="match-modal-team-display"
+        style={{ 
+          flex: '0 0 auto',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          gap: '6px',
+          minWidth: 0,
+          maxWidth: 'clamp(80px, 25vw, 140px)',
+          width: 'clamp(80px, 25vw, 140px)'
+        }}
+      >
         <div
+          className="match-modal-emblem"
           style={{
-            width: 'clamp(50px, 13vw, 70px)',
-            height: 'clamp(50px, 13vw, 70px)',
+            width: 'clamp(40px, 12vw, 70px)',
+            height: 'clamp(40px, 12vw, 70px)',
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
@@ -647,33 +651,39 @@ const MatchModal: FC<MatchModalProps> = ({ match: initialMatch, onClose }) => {
           ) : null}
           <div
             style={{
-              fontSize: "clamp(25px, 7vw, 35px)",
+              fontSize: "clamp(20px, 6vw, 35px)",
               display: emblemUrl ? "none" : "block",
             }}
           >
             {team.logo}
           </div>
         </div>
-        <div style={{ 
-          fontSize: "clamp(12px, 3vw, 16px)", 
-          fontWeight: 800, 
-          wordWrap: "break-word", 
-          overflowWrap: "break-word",
-          textAlign: 'center',
-          lineHeight: 1.1,
-          width: '100%'
-        }}>
+        <div 
+          className="match-modal-team-name"
+          style={{ 
+            fontSize: "clamp(10px, 2.8vw, 16px)", 
+            fontWeight: 800, 
+            wordWrap: "break-word", 
+            overflowWrap: "break-word",
+            textAlign: 'center',
+            lineHeight: 1.1,
+            width: '100%'
+          }}
+        >
           {team.name.split(" - ")[0]}
         </div>
-        <div style={{ 
-          fontSize: "clamp(9px, 2.2vw, 11px)", 
-          color: "var(--text-secondary)", 
-          wordWrap: "break-word", 
-          overflowWrap: "break-word",
-          textAlign: 'center',
-          lineHeight: 1.1,
-          width: '100%'
-        }}>
+        <div 
+          className="match-modal-team-faculty"
+          style={{ 
+            fontSize: "clamp(8px, 2vw, 11px)", 
+            color: "var(--text-secondary)", 
+            wordWrap: "break-word", 
+            overflowWrap: "break-word",
+            textAlign: 'center',
+            lineHeight: 1.1,
+            width: '100%'
+          }}
+        >
           {team.name.split(" - ")[1]}
         </div>
       </div>
@@ -1373,7 +1383,7 @@ const MatchModal: FC<MatchModalProps> = ({ match: initialMatch, onClose }) => {
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        padding: "20px",
+        padding: "clamp(8px, 2vw, 20px)",
         background: "rgba(0, 0, 0, 0.8)",
         backdropFilter: "blur(8px)",
       }}
@@ -1386,21 +1396,21 @@ const MatchModal: FC<MatchModalProps> = ({ match: initialMatch, onClose }) => {
           alignItems: "stretch",
           justifyContent: "center",
           width: "100%",
-          maxWidth: "600px",
+          maxWidth: "min(600px, 100vw)",
           height: "fit-content",
-          maxHeight: "80vh",
+          maxHeight: "min(80vh, 100dvh - 16px)",
           gap: "16px",
           transition: "max-width 0.3s ease-out"
         }}
       >
         {/* Modal principal */}
         <div
-          className="premium-card"
+          className="premium-card match-modal-content"
           style={{
             position: "relative",
             width: "100%",
-            maxWidth: "600px",
-            maxHeight: "80vh",
+            maxWidth: "100%",
+            maxHeight: "min(80vh, 100dvh - 16px)",
             overflow: "hidden",
             display: "flex",
             flexDirection: "column",
@@ -1411,8 +1421,9 @@ const MatchModal: FC<MatchModalProps> = ({ match: initialMatch, onClose }) => {
           onClick={(e) => e.stopPropagation()}
         >
           <div
+            className="match-modal-header"
             style={{
-              padding: "20px",
+              padding: "clamp(12px, 3vw, 20px)",
               borderBottom: "1px solid var(--border-color)",
               background:
                 "linear-gradient(to bottom, var(--bg-hover), var(--bg-primary))",
@@ -1429,7 +1440,7 @@ const MatchModal: FC<MatchModalProps> = ({ match: initialMatch, onClose }) => {
                 style={{
                   textAlign: "center",
                   marginBottom: "10px",
-                  fontSize: "12px",
+                  fontSize: "clamp(10px, 2.5vw, 12px)",
                   color: "var(--accent-color)",
                   fontWeight: 700,
                   textTransform: "uppercase",
@@ -1440,11 +1451,12 @@ const MatchModal: FC<MatchModalProps> = ({ match: initialMatch, onClose }) => {
               </div>
 
               <div
+                className="match-modal-score-header"
                 style={{
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "space-between",
-                  gap: "clamp(8px, 2vw, 10px)",
+                  gap: "clamp(6px, 2vw, 10px)",
                 }}
               >
                 {isSwimming ? (
@@ -1501,17 +1513,18 @@ const MatchModal: FC<MatchModalProps> = ({ match: initialMatch, onClose }) => {
                       alignItems: 'center',
                       justifyContent: 'center',
                       gap: '6px',
-                      minWidth: 'clamp(80px, 20vw, 120px)',
-                      padding: '0 clamp(4px, 1vw, 12px)'
+                      minWidth: 'clamp(60px, 18vw, 120px)',
+                      padding: '0 clamp(2px, 1vw, 12px)'
                     }}>
                       <div
+                        className="match-modal-score"
                         style={{
-                          fontSize: "clamp(28px, 8vw, 36px)",
+                          fontSize: "clamp(24px, 7vw, 36px)",
                           fontWeight: 900,
                           display: "flex",
                           alignItems: "center",
                           justifyContent: "center",
-                          gap: "clamp(8px, 3vw, 15px)",
+                          gap: "clamp(6px, 2vw, 15px)",
                           color: "var(--text-primary)",
                           flexWrap: "nowrap",
                         }}
@@ -1747,11 +1760,12 @@ const MatchModal: FC<MatchModalProps> = ({ match: initialMatch, onClose }) => {
 
           {/* Scrollable Content Body */}
           <div
-            className="custom-scrollbar"
+            className="custom-scrollbar match-modal-body"
             style={{
               flex: 1,
               overflowY: "auto",
               background: "var(--bg-primary)",
+              minHeight: 0,
             }}
           >
             {isResultBreakdownSport && setBreakdown.length > 0 && (
