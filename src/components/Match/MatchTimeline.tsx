@@ -753,39 +753,58 @@ const MatchTimeline: FC<MatchTimelineProps> = ({ matchId }) => {
   );
 
   useEffect(() => {
-    let interval: number | null = null;
-    if (isRunning && !isNoTimerSport) {
-      interval = window.setInterval(() => {
-        setCurrentMinute((prev) => {
-          if (isBasketball || isKarate || (isJudo && !isGoldenScore)) {
+    // Recalcula flags localmente a partir do selectedMatch para evitar closures com valores obsoletos
+    const sport = selectedMatch?.sport || "";
+    const isBasketballLocal = sport === "Basquetebol" || sport === "Basquete 3x3";
+    const isKarateLocal = sport === "Caratê";
+    const isJudoLocal = sport === "Judô";
+    const isNoTimerLocal = [
+      "Vôlei",
+      "Vôlei de Praia",
+      "Tênis de Mesa",
+      "Futevôlei",
+      "Beach Tennis",
+      "Tamboréu",
+    ].includes(sport);
+    const isFutebolX1Local = sport === "Futebol X1";
+
+    let intervalId: number | null = null;
+    if (isRunning && !isNoTimerLocal) {
+      intervalId = window.setInterval(() => {
+  setCurrentMinute((prev: number) => {
+          // esportes que decrementam (basquete) ou tratam contagem regressiva (karatê/judô)
+          if (isBasketballLocal || isKarateLocal || (isJudoLocal && !isGoldenScore)) {
             if (prev <= 0) {
-              if (isJudo && selectedMatch && selectedMatch.scoreA === selectedMatch.scoreB) {
+              if (isJudoLocal && selectedMatch && selectedMatch.scoreA === selectedMatch.scoreB) {
                 setIsGoldenScore(true);
                 return 0;
               }
               setIsRunning(false);
               return 0;
             }
-            return Math.max(0, prev - (isKarate || isJudo ? 1 : BASKETBALL_DECREMENT_SECONDS));
+            return Math.max(0, prev - (isKarateLocal || isJudoLocal ? 1 : BASKETBALL_DECREMENT_SECONDS));
           }
 
-          if (isJudo && isGoldenScore) {
+          // judô em golden score conta para cima
+          if (isJudoLocal && isGoldenScore) {
             return prev + 1;
           }
 
-          if (isFutebolX1) {
+          // Futebol X1 usa incremento diferente
+          if (isFutebolX1Local) {
             return prev + X1_TIMER_INCREMENT;
           }
 
+          // comportamento default: incrementa em segundos
           return prev + TIMER_INCREMENT_SECONDS;
         });
       }, TIMER_TICK_MS);
     }
+
     return () => {
-      if (interval) clearInterval(interval);
+      if (intervalId !== null) window.clearInterval(intervalId);
     };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isRunning, isBasketball, isFutebolX1, isNoTimerSport, isKarate]);
+  }, [isRunning, selectedMatch?.id, selectedMatch?.sport, isGoldenScore]);
 
   useEffect(() => {
     if (!selectedMatch || selectedMatch.status === "finished" || !isKarate) return;
@@ -803,6 +822,7 @@ const MatchTimeline: FC<MatchTimelineProps> = ({ matchId }) => {
         description: `Luta Encerrada por Superioridade Técnica (8 pontos). Vitória: ${winnerName}`,
       };
 
+      
       const finishedMatch: Match = {
         ...selectedMatch,
         status: "finished",
@@ -818,7 +838,7 @@ const MatchTimeline: FC<MatchTimelineProps> = ({ matchId }) => {
     let interval: number | undefined;
     if (osaekomiTeam && selectedMatch && selectedMatch.status !== "finished") {
       interval = window.setInterval(() => {
-        setOsaekomiSeconds((prev) => {
+  setOsaekomiSeconds((prev: number) => {
           const next = prev + 1;
 
           if (next === 10) {
