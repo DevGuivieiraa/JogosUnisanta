@@ -173,7 +173,7 @@ const BolaoRankingModal: React.FC<BolaoRankingModalProps> = ({ onClose }) => {
                             <Crown size={24} color="white" />
                         </div>
                         <div>
-                            <h2 style={{ fontSize: '20px', fontWeight: 900, margin: 0 }}>Ranking Geral</h2>
+                            <h2 style={{ fontSize: '20px', fontWeight: 900, margin: 0 }}>Classificação Geral</h2>
                             <p style={{ fontSize: '13px', color: 'var(--text-secondary)', margin: '4px 0 0 0' }}>Classificação geral dos usuários</p>
                         </div>
                     </div>

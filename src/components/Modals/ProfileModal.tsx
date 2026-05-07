@@ -18,8 +18,8 @@ const NOTIF_TYPES: { key: keyof UserNotifPreferences; label: string; desc: strin
     { key: 'notif_match_day',    label: 'Dia de Partida',      desc: 'Aviso no dia em que há jogo do seu curso',    icon: '🗓️' },
     { key: 'notif_live_stream',  label: 'Transmissão ao Vivo', desc: 'Alerta quando um jogo relevante vai ao ar',    icon: '📺' },
     { key: 'notif_general_news', label: 'Notícias Gerais',     desc: 'Novidades publicadas no site',                 icon: '📰' },
-    { key: 'notif_bolao',        label: 'Bolão',               desc: 'Abertura, prazo e resultados do bolão',        icon: '🎯' },
-    { key: 'notif_palpitometro', label: 'Palpitômetro',        desc: 'Atualização de ranking e pontuação',          icon: '⭐' },
+    { key: 'notif_bolao',        label: 'Palpitômetro',        desc: 'Abertura, prazo e resultados do palpitômetro',        icon: '🎯' },
+    { key: 'notif_palpitometro', label: 'Classificação Geral', desc: 'Atualização de ranking e pontuação',          icon: '⭐' },
 ];
 
 const NotificationPreferencesTab: FC<NotifPrefTabProps> = ({ preferences, courses, onUpdate }) => {
