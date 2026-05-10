@@ -1479,8 +1479,8 @@ const MatchTimeline: FC<MatchTimelineProps> = ({ matchId }) => {
     const currentPhase = selectedMatch.stage || "Fase de Classificação";
 
     if (selectedMatch.sport === "Vôlei" && currentPhase === "Fase de Classificação") {
-      if (nextPtsA >= 25 || nextPtsB >= 25) {
-        const winner = nextPtsA >= 25 ? "A" : "B";
+      if ((nextPtsA >= 25 || nextPtsB >= 25) && Math.abs(nextPtsA - nextPtsB) >= 2) {
+        const winner = nextPtsA > nextPtsB ? "A" : "B";
         const winnerName = winner === "A" ? selectedMatch.teamA.name.split(" - ")[0] : selectedMatch.teamB.name.split(" - ")[0];
         updatedMatch.status = "finished";
         updatedMatch.scoreA = winner === "A" ? 1 : 0;
@@ -1521,8 +1521,8 @@ const MatchTimeline: FC<MatchTimelineProps> = ({ matchId }) => {
     } else if (selectedMatch.sport === "Vôlei de Praia") {
       const currentPhaseBeach = selectedMatch.stage || "Fase de Classificação";
       if (currentPhaseBeach === "Fase de Classificação") {
-        if (nextPtsA >= 21 || nextPtsB >= 21) {
-          const winner = nextPtsA >= 21 ? "A" : "B";
+        if ((nextPtsA >= 21 || nextPtsB >= 21) && Math.abs(nextPtsA - nextPtsB) >= 2) {
+          const winner = nextPtsA > nextPtsB ? "A" : "B";
           const winnerName = winner === "A" ? selectedMatch.teamA.name.split(" - ")[0] : selectedMatch.teamB.name.split(" - ")[0];
           updatedMatch.status = "finished";
           updatedMatch.scoreA = winner === "A" ? 1 : 0;
