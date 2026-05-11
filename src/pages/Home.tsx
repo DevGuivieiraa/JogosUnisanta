@@ -32,35 +32,44 @@ const Home: React.FC = () => {
     const [selectedDate, setSelectedDate] = useState<'Todos' | 'Ontem' | 'Hoje' | 'Amanhã'>('Hoje');
     const [showDateDropdown, setShowDateDropdown] = useState(false);
 
-    const [activeView, setActiveView] = useState<'public' | 'admin'>('public');
+    // Calcular o estado inicial baseado nos parâmetros da URL
+    const getInitialView = (): 'public' | 'admin' => {
+        const params = new URLSearchParams(location.search);
+        const viewParam = params.get('view');
+        if (viewParam === 'admin' && (user?.role === 'superadmin' || user?.role === 'admin')) {
+            return 'admin';
+        }
+        return 'public';
+    };
 
+    const [activeView, setActiveView] = useState<'public' | 'admin'>(getInitialView);
+
+    // Processar parâmetros da URL apenas uma vez na montagem
     useEffect(() => {
         const params = new URLSearchParams(location.search);
         const sportParam = params.get('sport');
         const rankingParam = params.get('ranking');
         const modalitiesParam = params.get('modalities');
-        const viewParam = params.get('view');
 
-        if (viewParam === 'admin' && (user?.role === 'superadmin' || user?.role === 'admin')) {
-            setActiveView('admin');
+        // Usar setTimeout para evitar setState síncrono
+        const timer = setTimeout(() => {
+            if (sportParam) {
+                setSelectedSport(decodeURIComponent(sportParam));
+                setSelectedCategory('Todos');
+            } else if (rankingParam === 'true') {
+                setShowRanking(true);
+            } else if (modalitiesParam === 'true') {
+                setShowModalities(true);
+            }
+        }, 0);
+
+        // Limpar parâmetros da URL
+        if (sportParam || rankingParam || modalitiesParam || params.get('view')) {
             navigate(location.pathname, { replace: true });
-            return;
         }
 
-        if (sportParam) {
-            setSelectedSport(decodeURIComponent(sportParam));
-            setSelectedCategory('Todos');
-            // Remove params from URL after reading
-            navigate(location.pathname, { replace: true });
-        } else if (rankingParam === 'true') {
-            setShowRanking(true);
-            navigate(location.pathname, { replace: true });
-        } else if (modalitiesParam === 'true') {
-            setShowModalities(true);
-            // Remove params from URL after reading
-            navigate(location.pathname, { replace: true });
-        }
-    }, [location.search, navigate, location.pathname, user]);
+        return () => clearTimeout(timer);
+    }, [location.search, navigate, location.pathname]);
 
     const filteredMatches = useMemo(() => {
         // Função para normalizar datas em diferentes formatos para YYYY-MM-DD
@@ -126,7 +135,8 @@ const Home: React.FC = () => {
     const finishedMatches = filteredMatches.filter(m => m.status === 'finished');
 
     const randomHighlight = useMemo(() => {
-        return mockNews[Math.floor(Math.random() * mockNews.length)];
+        const randomIndex = Math.floor(mockNews.length / 2); // Usar índice fixo baseado no tamanho
+        return mockNews[randomIndex];
     }, []);
 
     return (
@@ -206,7 +216,7 @@ const Home: React.FC = () => {
                             <div className="home-filter-bar">
                                 <div className="home-filter-top">
                                     <h1 style={{ fontSize: '24px', fontWeight: 800 }}>
-                                        {selectedSport ? selectedSport : 'Jogos de Hoje'}
+                                        {selectedSport ? selectedSport : 'Agenda de Jogos'}
                                     </h1>
                                     {selectedSport && (
                                         <button
@@ -346,7 +356,7 @@ const Home: React.FC = () => {
                                     fontWeight: 700,
                                     marginBottom: '15px'
                                 }}>
-                                    PRÓXIMAS PARTIDAS
+                                    PARTIDAS
                                 </div>
                                 <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                                     {upcomingMatches.map(match => (

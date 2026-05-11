@@ -32,96 +32,142 @@ const RankingModal: React.FC<RankingModalProps> = ({ onClose, useOfficialRanking
 
 
     return (
-        <div style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(0,0,0,0.85)',
-            backdropFilter: 'blur(10px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 2000,
-            padding: '20px'
-        }}>
-            <div className="premium-card animate-in" style={{
-                width: '100%',
-                maxWidth: '800px', // Wider for trend column
-                maxHeight: '85vh',
+        <div 
+            onClick={onClose}
+            style={{
+                position: 'fixed',
+                top: 0,
+                left: 0,
+                right: 0,
+                bottom: 0,
+                background: 'rgba(0,0,0,0.85)',
+                backdropFilter: 'blur(10px)',
                 display: 'flex',
-                flexDirection: 'column',
-                position: 'relative',
-                overflow: 'hidden',
-                border: '1px solid var(--border-color)',
-                boxShadow: '0 20px 50px rgba(0,0,0,0.5)'
-            }}>
+                alignItems: 'center',
+                justifyContent: 'center',
+                zIndex: 2000,
+                padding: '0',
+                margin: '0'
+            }}
+        >
+            <div 
+                onClick={(e) => e.stopPropagation()}
+                style={{
+                    width: 'calc(100% - 20px)',
+                    maxWidth: '800px',
+                    height: 'calc(100vh - 20px)',
+                    maxHeight: '90vh',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    background: 'var(--bg-card)',
+                    borderRadius: '12px',
+                    border: '1px solid var(--border-color)',
+                    boxShadow: '0 20px 50px rgba(0,0,0,0.5)',
+                    overflow: 'hidden',
+                    margin: '10px'
+                }}
+            >
                 {/* Header */}
                 <div style={{
-                    padding: '25px',
+                    padding: '16px',
                     borderBottom: '1px solid var(--border-color)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
-                    background: 'rgba(255,255,255,0.02)'
+                    background: 'rgba(255,255,255,0.02)',
+                    flexShrink: 0
                 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: 1, minWidth: 0 }}>
                         <div style={{
-                            width: '45px',
-                            height: '45px',
-                            borderRadius: '12px',
+                            width: '36px',
+                            height: '36px',
+                            borderRadius: '10px',
                             background: 'var(--accent-color)',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
-                            boxShadow: '0 0 20px rgba(255, 46, 46, 0.3)'
+                            flexShrink: 0
                         }}>
-                            <Trophy size={24} color="white" />
+                            <Trophy size={20} color="white" />
                         </div>
-                        <div>
-                            <h2 style={{ fontSize: '20px', fontWeight: 800, margin: 0 }}>Ranking Geral</h2>
-                        </div>
+                        <h2 style={{ 
+                            fontSize: '18px', 
+                            fontWeight: 800, 
+                            margin: 0,
+                            color: 'white'
+                        }}>Classificação Geral</h2>
                     </div>
                     <button
                         onClick={onClose}
                         style={{
-                            background: 'var(--bg-hover)',
+                            background: 'rgba(255,255,255,0.1)',
                             border: 'none',
-                            color: 'var(--text-secondary)',
-                            width: '28px',
-                            height: '28px',
-                            borderRadius: '50%',
+                            color: 'white',
+                            width: '32px',
+                            height: '32px',
+                            borderRadius: '8px',
                             cursor: 'pointer',
                             display: 'flex',
                             alignItems: 'center',
-                            justifyContent: 'center'
+                            justifyContent: 'center',
+                            flexShrink: 0
                         }}
-                        title="Fechar"
                     >
-                        <X size={16} />
+                        <X size={18} />
                     </button>
                 </div>
 
                 {/* Content */}
                 <div style={{
-                    overflowY: 'auto',
-                    padding: '0',
                     flex: 1,
-                    scrollbarWidth: 'thin',
-                    scrollbarColor: 'var(--accent-color) transparent'
+                    overflowY: 'auto',
+                    overflowX: 'hidden',
+                    WebkitOverflowScrolling: 'touch'
                 }}>
                     <table style={{ 
                         width: '100%', 
-                        borderCollapse: 'collapse', 
-                        textAlign: 'left',
-                        tableLayout: 'fixed' // Force columns to respect widths
+                        borderCollapse: 'collapse',
+                        display: 'table'
                     }}>
-                        <thead style={{ position: 'sticky', top: 0, background: 'var(--bg-card)', zIndex: 10 }}>
-                            <tr style={{ color: 'var(--text-secondary)', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '1px' }}>
-                                <th style={{ padding: '12px 8px', width: '45px', textAlign: 'center' }}>Pos</th>
-                                <th style={{ padding: '12px 8px' }}>Curso</th>
-                                <th style={{ padding: '12px 8px', width: '65px', textAlign: 'center' }}>Pontos</th>
+                        <thead style={{ 
+                            position: 'sticky', 
+                            top: 0, 
+                            background: 'var(--bg-card)', 
+                            zIndex: 10,
+                            display: 'table-header-group'
+                        }}>
+                            <tr style={{ display: 'table-row' }}>
+                                <th style={{ 
+                                    padding: '12px 8px', 
+                                    width: '60px', 
+                                    textAlign: 'center',
+                                    color: 'var(--text-secondary)',
+                                    fontSize: '11px',
+                                    fontWeight: 600,
+                                    textTransform: 'uppercase',
+                                    display: 'table-cell'
+                                }}>Pos</th>
+                                <th style={{ 
+                                    padding: '12px 8px',
+                                    color: 'var(--text-secondary)',
+                                    fontSize: '11px',
+                                    fontWeight: 600,
+                                    textTransform: 'uppercase',
+                                    display: 'table-cell'
+                                }}>Curso</th>
+                                <th style={{ 
+                                    padding: '12px 8px', 
+                                    width: '70px', 
+                                    textAlign: 'center',
+                                    color: 'var(--text-secondary)',
+                                    fontSize: '11px',
+                                    fontWeight: 600,
+                                    textTransform: 'uppercase',
+                                    display: 'table-cell'
+                                }}>Pts</th>
                             </tr>
                         </thead>
-                        <tbody>
+                        <tbody style={{ display: 'table-row-group' }}>
                             {ranking.map((item, index) => {
                                 const courseName = item.course.split(' - ')[0];
                                 const institution = item.course.split(' - ')[1] || '';
@@ -134,41 +180,44 @@ const RankingModal: React.FC<RankingModalProps> = ({ onClose, useOfficialRanking
                                         style={{
                                             borderBottom: '1px solid rgba(255,255,255,0.05)',
                                             background: isTop3 ? `linear-gradient(90deg, ${highlightColor}15 0%, transparent 100%)` : 'transparent',
-                                            transition: 'background 0.2s',
-                                            position: 'relative'
+                                            display: 'table-row'
                                         }}
-                                        className="hover-glow-subtle"
                                     >
-                                        <td style={{ padding: '10px 5px', width: '45px', textAlign: 'center' }}>
+                                        <td style={{ 
+                                            padding: '12px 8px', 
+                                            textAlign: 'center',
+                                            display: 'table-cell',
+                                            verticalAlign: 'middle'
+                                        }}>
                                             <div style={{
-                                                width: isTop3 ? '30px' : '26px',
-                                                height: isTop3 ? '30px' : '26px',
+                                                width: '32px',
+                                                height: '32px',
                                                 borderRadius: '6px',
-                                                display: 'flex',
+                                                display: 'inline-flex',
                                                 alignItems: 'center',
                                                 justifyContent: 'center',
-                                                fontSize: isTop3 ? '14px' : '12px',
+                                                fontSize: '12px',
                                                 fontWeight: 800,
-                                                background: highlightColor || 'var(--bg-hover)',
-                                                color: isTop3 ? '#000' : 'var(--text-secondary)',
-                                                boxShadow: isTop3 ? `0 0 10px ${highlightColor}40` : 'none',
-                                                border: isTop3 ? `1px solid ${highlightColor}` : 'none',
-                                                margin: '0 auto'
+                                                background: highlightColor || 'rgba(255,255,255,0.1)',
+                                                color: isTop3 ? '#000' : 'white'
                                             }}>
                                                 {index + 1}º
                                             </div>
                                         </td>
-                                        <td style={{ padding: '10px 5px' }}>
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'nowrap', minWidth: 0 }}>
+                                        <td style={{ 
+                                            padding: '12px 8px',
+                                            display: 'table-cell',
+                                            verticalAlign: 'middle'
+                                        }}>
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                                                 <div style={{
                                                     width: '32px',
                                                     height: '32px',
                                                     display: 'flex',
                                                     alignItems: 'center',
                                                     justifyContent: 'center',
-                                                    background: 'rgba(255,255,255,0.03)',
+                                                    background: 'rgba(255,255,255,0.05)',
                                                     borderRadius: '6px',
-                                                    padding: '4px',
                                                     flexShrink: 0
                                                 }}>
                                                 {(() => {
@@ -179,7 +228,11 @@ const RankingModal: React.FC<RankingModalProps> = ({ onClose, useOfficialRanking
                                                                     <img
                                                                         src={emblemUrl}
                                                                         alt={courseName}
-                                                                        style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
+                                                                        style={{ 
+                                                                            width: '28px',
+                                                                            height: '28px',
+                                                                            objectFit: 'contain' 
+                                                                        }}
                                                                         onError={(e) => {
                                                                             e.currentTarget.style.display = 'none';
                                                                             const fallback = e.currentTarget.nextElementSibling as HTMLElement;
@@ -188,16 +241,14 @@ const RankingModal: React.FC<RankingModalProps> = ({ onClose, useOfficialRanking
                                                                     />
                                                                     <span style={{
                                                                         display: 'none',
-                                                                        width: '24px',
-                                                                        height: '24px',
+                                                                        width: '28px',
+                                                                        height: '28px',
                                                                         borderRadius: '6px',
-                                                                        background: 'rgba(255,255,255,0.08)',
-                                                                        backdropFilter: 'blur(8px)',
-                                                                        border: '1px solid rgba(255,255,255,0.12)',
+                                                                        background: 'rgba(255,255,255,0.1)',
                                                                         alignItems: 'center',
                                                                         justifyContent: 'center',
-                                                                        fontSize: '11px',
-                                                                        fontWeight: 800,
+                                                                        fontSize: '12px',
+                                                                        fontWeight: 700,
                                                                         color: 'var(--accent-color)'
                                                                     }}>
                                                                         {courseName[0]}
@@ -207,17 +258,15 @@ const RankingModal: React.FC<RankingModalProps> = ({ onClose, useOfficialRanking
                                                         }
                                                         return (
                                                             <span style={{
-                                                                width: '24px',
-                                                                height: '24px',
+                                                                width: '28px',
+                                                                height: '28px',
                                                                 borderRadius: '6px',
-                                                                background: 'rgba(255,255,255,0.08)',
-                                                                backdropFilter: 'blur(8px)',
-                                                                border: '1px solid rgba(255,255,255,0.12)',
+                                                                background: 'rgba(255,255,255,0.1)',
                                                                 display: 'flex',
                                                                 alignItems: 'center',
                                                                 justifyContent: 'center',
-                                                                fontSize: '11px',
-                                                                fontWeight: 800,
+                                                                fontSize: '12px',
+                                                                fontWeight: 700,
                                                                 color: 'var(--accent-color)'
                                                             }}>
                                                                 {courseName[0]}
@@ -225,33 +274,35 @@ const RankingModal: React.FC<RankingModalProps> = ({ onClose, useOfficialRanking
                                                         );
                                                     })()}
                                                 </div>
-                                                <div style={{ minWidth: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+                                                <div style={{ flex: 1, minWidth: 0 }}>
                                                     <div style={{ 
                                                         fontSize: '14px', 
                                                         fontWeight: 700, 
-                                                        color: isTop3 ? 'white' : 'var(--text-primary)',
-                                                        whiteSpace: 'nowrap',
+                                                        color: 'white',
                                                         overflow: 'hidden',
                                                         textOverflow: 'ellipsis',
-                                                        lineHeight: '1.2'
+                                                        whiteSpace: 'nowrap'
                                                     }}>{courseName}</div>
                                                     <div style={{ 
                                                         fontSize: '11px', 
                                                         color: 'var(--text-secondary)',
-                                                        whiteSpace: 'nowrap',
                                                         overflow: 'hidden',
                                                         textOverflow: 'ellipsis',
-                                                        marginTop: '1px'
+                                                        whiteSpace: 'nowrap'
                                                     }}>{institution}</div>
                                                 </div>
                                             </div>
                                         </td>
-                                        <td style={{ padding: '10px 5px', textAlign: 'center', width: '65px' }}>
+                                        <td style={{ 
+                                            padding: '12px 8px', 
+                                            textAlign: 'center',
+                                            display: 'table-cell',
+                                            verticalAlign: 'middle'
+                                        }}>
                                             <div style={{
                                                 fontSize: '16px',
                                                 fontWeight: 900,
-                                                color: isTop3 ? (highlightColor as string) : 'white',
-                                                fontVariantNumeric: 'tabular-nums'
+                                                color: isTop3 ? (highlightColor as string) : 'white'
                                             }}>
                                                 {item.points}
                                             </div>
@@ -265,14 +316,22 @@ const RankingModal: React.FC<RankingModalProps> = ({ onClose, useOfficialRanking
 
                 {/* Footer */}
                 <div style={{
-                    padding: '20px',
+                    padding: '12px 16px',
                     borderTop: '1px solid var(--border-color)',
-                    textAlign: 'center',
-                    background: 'rgba(0,0,0,0.2)'
+                    background: 'rgba(0,0,0,0.2)',
+                    flexShrink: 0
                 }}>
-                    <div style={{ fontSize: '12px', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
+                    <div style={{ 
+                        fontSize: '11px', 
+                        color: 'var(--text-secondary)', 
+                        display: 'flex', 
+                        alignItems: 'center', 
+                        justifyContent: 'center', 
+                        gap: '6px',
+                        textAlign: 'center'
+                    }}>
                         <Medal size={14} />
-                        Ranking oficial dos 45 cursos participantes • Atualizado em {new Date().toLocaleDateString('pt-BR')}
+                        <span>Classificação oficial 43 Cursos • Atualizado em {new Date().toLocaleDateString('pt-BR')}</span>
                     </div>
                 </div>
             </div>
