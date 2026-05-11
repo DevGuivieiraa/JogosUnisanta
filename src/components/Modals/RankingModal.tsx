@@ -95,7 +95,8 @@ const RankingModal: React.FC<RankingModalProps> = ({ onClose, useOfficialRanking
                             fontSize: '18px', 
                             fontWeight: 800, 
                             margin: 0,
-                            color: 'white'
+                            color: 'white',
+                            whiteSpace: 'nowrap'
                         }}>Classificação Geral</h2>
                     </div>
                     <button
@@ -114,7 +115,7 @@ const RankingModal: React.FC<RankingModalProps> = ({ onClose, useOfficialRanking
                             flexShrink: 0
                         }}
                     >
-                        <X size={18} />
+                        <X size={14} />
                     </button>
                 </div>
 
