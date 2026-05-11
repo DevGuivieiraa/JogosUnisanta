@@ -2,6 +2,7 @@ import React from 'react';
 import { X, Trophy, Medal } from 'lucide-react';
 import { COURSE_EMBLEMS, mockRanking } from '../../data/mockData';
 import { useData } from '../context/DataContext';
+import './RankingModal.css';
 
 interface RankingModalProps {
     onClose: () => void;
@@ -122,21 +123,31 @@ const RankingModal: React.FC<RankingModalProps> = ({ onClose, useOfficialRanking
                     flex: 1,
                     overflowY: 'auto',
                     overflowX: 'hidden',
-                    WebkitOverflowScrolling: 'touch'
+                    WebkitOverflowScrolling: 'touch',
+                    position: 'relative'
                 }}>
-                    <table style={{ 
-                        width: '100%', 
-                        borderCollapse: 'collapse',
-                        display: 'table'
+                    <div style={{
+                        minHeight: '100%',
+                        display: 'block'
                     }}>
+                        <table 
+                            className="ranking-modal-table"
+                            style={{ 
+                                width: '100%',
+                                minWidth: '100%',
+                                maxWidth: '100%',
+                                borderCollapse: 'collapse',
+                                display: 'table !important' as any,
+                                tableLayout: 'auto'
+                            }}>
                         <thead style={{ 
                             position: 'sticky', 
                             top: 0, 
                             background: 'var(--bg-card)', 
                             zIndex: 10,
-                            display: 'table-header-group'
+                            display: 'table-header-group !important' as any
                         }}>
-                            <tr style={{ display: 'table-row' }}>
+                            <tr style={{ display: 'table-row !important' as any }}>
                                 <th style={{ 
                                     padding: '12px 8px', 
                                     width: '60px', 
@@ -145,7 +156,7 @@ const RankingModal: React.FC<RankingModalProps> = ({ onClose, useOfficialRanking
                                     fontSize: '11px',
                                     fontWeight: 600,
                                     textTransform: 'uppercase',
-                                    display: 'table-cell'
+                                    display: 'table-cell !important' as any
                                 }}>Pos</th>
                                 <th style={{ 
                                     padding: '12px 8px',
@@ -153,7 +164,7 @@ const RankingModal: React.FC<RankingModalProps> = ({ onClose, useOfficialRanking
                                     fontSize: '11px',
                                     fontWeight: 600,
                                     textTransform: 'uppercase',
-                                    display: 'table-cell'
+                                    display: 'table-cell !important' as any
                                 }}>Curso</th>
                                 <th style={{ 
                                     padding: '12px 8px', 
@@ -163,11 +174,11 @@ const RankingModal: React.FC<RankingModalProps> = ({ onClose, useOfficialRanking
                                     fontSize: '11px',
                                     fontWeight: 600,
                                     textTransform: 'uppercase',
-                                    display: 'table-cell'
+                                    display: 'table-cell !important' as any
                                 }}>Pts</th>
                             </tr>
                         </thead>
-                        <tbody style={{ display: 'table-row-group' }}>
+                        <tbody style={{ display: 'table-row-group !important' as any }}>
                             {ranking.map((item, index) => {
                                 const courseName = item.course.split(' - ')[0];
                                 const institution = item.course.split(' - ')[1] || '';
@@ -180,13 +191,13 @@ const RankingModal: React.FC<RankingModalProps> = ({ onClose, useOfficialRanking
                                         style={{
                                             borderBottom: '1px solid rgba(255,255,255,0.05)',
                                             background: isTop3 ? `linear-gradient(90deg, ${highlightColor}15 0%, transparent 100%)` : 'transparent',
-                                            display: 'table-row'
+                                            display: 'table-row !important' as any
                                         }}
                                     >
                                         <td style={{ 
                                             padding: '12px 8px', 
                                             textAlign: 'center',
-                                            display: 'table-cell',
+                                            display: 'table-cell !important' as any,
                                             verticalAlign: 'middle'
                                         }}>
                                             <div style={{
@@ -206,7 +217,7 @@ const RankingModal: React.FC<RankingModalProps> = ({ onClose, useOfficialRanking
                                         </td>
                                         <td style={{ 
                                             padding: '12px 8px',
-                                            display: 'table-cell',
+                                            display: 'table-cell !important' as any,
                                             verticalAlign: 'middle'
                                         }}>
                                             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -296,7 +307,7 @@ const RankingModal: React.FC<RankingModalProps> = ({ onClose, useOfficialRanking
                                         <td style={{ 
                                             padding: '12px 8px', 
                                             textAlign: 'center',
-                                            display: 'table-cell',
+                                            display: 'table-cell !important' as any,
                                             verticalAlign: 'middle'
                                         }}>
                                             <div style={{
@@ -312,6 +323,7 @@ const RankingModal: React.FC<RankingModalProps> = ({ onClose, useOfficialRanking
                             })}
                         </tbody>
                     </table>
+                    </div>
                 </div>
 
                 {/* Footer */}

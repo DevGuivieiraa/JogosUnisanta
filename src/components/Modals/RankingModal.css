@@ -1,0 +1,50 @@
+/* RankingModal - Estilos específicos para garantir visualização no mobile */
+
+.ranking-modal-table {
+    display: table !important;
+    width: 100% !important;
+    border-collapse: collapse !important;
+    table-layout: auto !important;
+}
+
+.ranking-modal-table thead {
+    display: table-header-group !important;
+}
+
+.ranking-modal-table tbody {
+    display: table-row-group !important;
+}
+
+.ranking-modal-table tr {
+    display: table-row !important;
+}
+
+.ranking-modal-table th,
+.ranking-modal-table td {
+    display: table-cell !important;
+}
+
+/* Garantir que a tabela não seja transformada em block no mobile */
+@media (max-width: 768px) {
+    .ranking-modal-table {
+        display: table !important;
+        overflow-x: visible !important;
+    }
+    
+    .ranking-modal-table thead {
+        display: table-header-group !important;
+    }
+    
+    .ranking-modal-table tbody {
+        display: table-row-group !important;
+    }
+    
+    .ranking-modal-table tr {
+        display: table-row !important;
+    }
+    
+    .ranking-modal-table th,
+    .ranking-modal-table td {
+        display: table-cell !important;
+    }
+}
