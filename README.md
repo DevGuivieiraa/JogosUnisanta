@@ -124,7 +124,7 @@ npm run dev
     <td align="center">
       <a href="https://github.com/figuedro">
         <img src="https://github.com/figuedro.png" width="80" height="80" style="border-radius:50%;" /><br>
-        <sub><b>João Pedro Unger Figueiredo</b></sub>
+        <sub><b>João Pedro Unger</b></sub>
       </a>
     </td>
   </tr>
