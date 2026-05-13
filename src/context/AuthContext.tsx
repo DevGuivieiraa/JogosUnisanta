@@ -1,8 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from "react";
 import { type User } from "../data/mockData";
 import { supabase } from "../services/supabaseClient";
-import bcrypt from "bcryptjs";
-import emailjs from "@emailjs/browser";
 
 export interface Prediction {
   matchId: string;
@@ -31,14 +29,37 @@ export type RegisterUser = Omit<User, "id" | "role"> & { password: string };
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-const EMAILJS_SERVICE = "service_ii1iyfx";
-const EMAILJS_CONFIRM_TEMPLATE = "template_lv3rmfd";
-const EMAILJS_PUBLIC_KEY = "XvjwBC5uhPLAPa70n";
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3001";
+const TOKEN_KEY = "jogos_unisanta_token";
 
-const TOKEN_EXPIRY_MINUTES = 15;
+async function apiFetch(path: string, options: RequestInit = {}) {
+  return fetch(`${API_URL}${path}`, {
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+}
 
-const generateToken = () => String(Math.floor(10000 + Math.random() * 90000));
-const tokenExpiresAt = () => new Date(Date.now() + TOKEN_EXPIRY_MINUTES * 60 * 1000).toISOString();
+function decodeToken(token: string): User | null {
+  try {
+    const payload = JSON.parse(atob(token.split(".")[1]));
+    if (payload.exp && Date.now() / 1000 > payload.exp) return null;
+    return {
+      id: payload.sub,
+      email: payload.email,
+      role: payload.role,
+      name: payload.name,
+      surname: payload.surname,
+      preferredCourse: payload.preferredCourse,
+      favoriteTeam: payload.favoriteTeam,
+      avatar: payload.avatar,
+    };
+  } catch {
+    return null;
+  }
+}
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
@@ -47,16 +68,39 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
 
   useEffect(() => {
-    const savedUser = localStorage.getItem("jogos_unisanta_user");
-    if (savedUser) {
-      setUser(JSON.parse(savedUser));
+    const token = localStorage.getItem(TOKEN_KEY);
+    if (!token) {
+      setIsLoading(false);
+      return;
     }
-    setIsLoading(false);
+
+    // Verifica token com o backend e obtém dados frescos do banco
+    apiFetch("/api/auth/me", {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.token) {
+          localStorage.setItem(TOKEN_KEY, data.token);
+          setUser(decodeToken(data.token));
+        } else {
+          localStorage.removeItem(TOKEN_KEY);
+          setUser(null);
+        }
+      })
+      .catch(() => {
+        localStorage.removeItem(TOKEN_KEY);
+        setUser(null);
+      })
+      .finally(() => setIsLoading(false));
   }, []);
 
   const fetchUserPredictions = async () => {
     if (!user) return;
-    const { data, error } = await supabase.from("predictions").select("*").eq("user_email", user.email);
+    const { data, error } = await supabase
+      .from("predictions")
+      .select("*")
+      .eq("user_email", user.email);
 
     if (!error && data) {
       const preds: Record<string, Prediction> = {};
@@ -80,123 +124,56 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [user?.email]);
 
   const login = async (email: string, password: string): Promise<"ok" | "unconfirmed" | "invalid"> => {
-    const { data, error } = await supabase.from("users").select("*").eq("email", email).single();
-    if (error || !data) return "invalid";
-    if (!data.password) return "invalid";
+    const res = await apiFetch("/api/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ email, password }),
+    });
 
-    const isValid = await bcrypt.compare(password, data.password);
-    if (!isValid) return "invalid";
+    if (res.status === 403) return "unconfirmed";
+    if (!res.ok) return "invalid";
 
-    if (data.logintoken) return "unconfirmed";
-
-    const mappedUser = {
-      ...data,
-      preferredCourse: data.preferredcourse,
-      favoriteTeam: data.favoriteteam,
-    };
-    delete mappedUser.preferredcourse;
-    delete mappedUser.favoriteteam;
-
-    setUser(mappedUser);
-    localStorage.setItem("jogos_unisanta_user", JSON.stringify(mappedUser));
+    const { token } = await res.json();
+    localStorage.setItem(TOKEN_KEY, token);
+    setUser(decodeToken(token));
     return "ok";
   };
 
   const register = async (userData: RegisterUser): Promise<{ success: boolean; pendingEmail?: string }> => {
-    const hash = await bcrypt.hash(userData.password, 10);
-    const loginToken = generateToken();
+    const res = await apiFetch("/api/auth/register", {
+      method: "POST",
+      body: JSON.stringify(userData),
+    });
 
-    const { error } = await supabase.from("users").insert([
-      {
-        email: userData.email,
-        name: userData.name,
-        surname: userData.surname,
-        preferredcourse: userData.preferredCourse,
-        favoriteteam: userData.favoriteTeam,
-        password: hash,
-        role: "cliente",
-        logintoken: loginToken,
-        logintoken_expires_at: tokenExpiresAt(),
-      },
-    ]);
-
-    if (error) return { success: false };
-
-    try {
-      await emailjs.send(
-        EMAILJS_SERVICE,
-        EMAILJS_CONFIRM_TEMPLATE,
-        { email: userData.email, passcode: loginToken, time: `${TOKEN_EXPIRY_MINUTES} minutos` },
-        EMAILJS_PUBLIC_KEY,
-      );
-    } catch {}
-
-    return { success: true, pendingEmail: userData.email };
+    if (!res.ok) return { success: false };
+    const data = await res.json();
+    return { success: true, pendingEmail: data.pendingEmail };
   };
 
   const confirmEmail = async (email: string, code: string): Promise<boolean> => {
-    const { data, error } = await supabase
-      .from("users")
-      .select("logintoken, logintoken_expires_at")
-      .eq("email", email)
-      .single();
+    const res = await apiFetch("/api/auth/confirm", {
+      method: "POST",
+      body: JSON.stringify({ email, code }),
+    });
 
-    if (error || !data) return false;
-    if (data.logintoken !== code) return false;
-    if (!data.logintoken_expires_at || new Date() > new Date(data.logintoken_expires_at)) return false;
+    if (!res.ok) return false;
 
-    const { error: updateError } = await supabase.from("users").update({ logintoken: null }).eq("email", email);
-
-    if (updateError) return false;
-
-    const { data: fullUser, error: fetchError } = await supabase.from("users").select("*").eq("email", email).single();
-
-    if (fetchError || !fullUser) return false;
-
-    const mappedUser = {
-      ...fullUser,
-      preferredCourse: fullUser.preferredcourse,
-      favoriteTeam: fullUser.favoriteteam,
-    };
-    delete mappedUser.preferredcourse;
-    delete mappedUser.favoriteteam;
-
-    setUser(mappedUser);
-    localStorage.setItem("jogos_unisanta_user", JSON.stringify(mappedUser));
+    const { token } = await res.json();
+    localStorage.setItem(TOKEN_KEY, token);
+    setUser(decodeToken(token));
     return true;
   };
 
   const resendConfirmation = async (email: string): Promise<boolean> => {
-    const { data, error } = await supabase.from("users").select("logintoken").eq("email", email).single();
-
-    if (error || !data) return false;
-    if (!data.logintoken) return false;
-
-    const newToken = generateToken();
-
-    const { error: updateError } = await supabase
-      .from("users")
-      .update({ logintoken: newToken, logintoken_expires_at: tokenExpiresAt() })
-      .eq("email", email);
-
-    if (updateError) return false;
-
-    try {
-      await emailjs.send(
-        EMAILJS_SERVICE,
-        EMAILJS_CONFIRM_TEMPLATE,
-        { email, passcode: newToken, time: `${TOKEN_EXPIRY_MINUTES} minutos` },
-        EMAILJS_PUBLIC_KEY,
-      );
-      return true;
-    } catch {
-      return false;
-    }
+    const res = await apiFetch("/api/auth/resend", {
+      method: "POST",
+      body: JSON.stringify({ email }),
+    });
+    return res.ok;
   };
 
   const logout = () => {
+    localStorage.removeItem(TOKEN_KEY);
     setUser(null);
-    localStorage.removeItem("jogos_unisanta_user");
   };
 
   const updateUser = async (updates: Partial<User>): Promise<boolean> => {
@@ -208,13 +185,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (updates.favoriteTeam !== undefined) dbUpdates.favoriteteam = updates.favoriteTeam;
 
     const { error } = await supabase.from("users").update(dbUpdates).eq("email", user.email);
-    if (!error) {
-      const newUser = { ...user, ...updates };
-      setUser(newUser);
-      localStorage.setItem("jogos_unisanta_user", JSON.stringify(newUser));
-      return true;
+    if (error) return false;
+
+    // Renova o token com os dados atualizados
+    const token = localStorage.getItem(TOKEN_KEY);
+    if (token) {
+      const res = await apiFetch("/api/auth/me", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        const data = await res.json();
+        localStorage.setItem(TOKEN_KEY, data.token);
+        setUser(decodeToken(data.token));
+        return true;
+      }
     }
-    return false;
+
+    // Fallback: atualiza só o estado local
+    setUser({ ...user, ...updates });
+    return true;
   };
 
   const saveUserPredictions = async (predictionsToSave: Record<string, Prediction>): Promise<boolean> => {
@@ -229,7 +218,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     if (rows.length === 0) return true;
 
-    const { error } = await supabase.from("predictions").upsert(rows, { onConflict: "user_email,match_id" });
+    const { error } = await supabase
+      .from("predictions")
+      .upsert(rows, { onConflict: "user_email,match_id" });
 
     if (!error) {
       setUserPredictions((prev) => ({ ...prev, ...predictionsToSave }));
