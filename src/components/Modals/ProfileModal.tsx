@@ -201,9 +201,25 @@ const ProfileModal: FC<ProfileModalProps> = ({ onClose, initialTab = 'settings' 
     const { preferences, updatePreferences } = useAppNotifications();
     const [activeTab, setActiveTab] = useState<'settings' | 'points' | 'notifications'>(initialTab);
 
+    // Helper para corrigir encoding UTF-8
+    const fixEncoding = (text: string): string => {
+        if (!text) return text;
+        try {
+            // Se o texto contém caracteres mal codificados (Ã, Ã§, etc), tenta corrigir
+            if (/Ã|Â|Ã§|Ã£|Ã©|Ã­|Ã³|Ãº/.test(text)) {
+                // Converte para bytes e depois decodifica corretamente
+                const bytes = new Uint8Array([...text].map(c => c.charCodeAt(0)));
+                return new TextDecoder('utf-8').decode(bytes);
+            }
+            return text;
+        } catch {
+            return text;
+        }
+    };
+
     // Settings state
     const [name, setName] = useState(user?.name || '');
-    const [preferredCourse, setPreferredCourse] = useState(user?.preferredCourse || (user as any)?.preferredcourse || '');
+    const [preferredCourse, setPreferredCourse] = useState(fixEncoding(user?.preferredCourse || (user as any)?.preferredcourse || ''));
     const [isSaving, setIsSaving] = useState(false);
     const [saveSuccess, setSaveSuccess] = useState(false);
 
@@ -324,7 +340,7 @@ const ProfileModal: FC<ProfileModalProps> = ({ onClose, initialTab = 'settings' 
                             <h2 style={{ fontSize: '16px', fontWeight: 700, margin: 0, color: '#fff' }}>{user?.name}</h2>
                             {(user?.preferredCourse || (user as any)?.preferredcourse) && (
                                 <span style={{ fontSize: '11px', color: '#aaa', marginTop: '2px', display: 'block' }}>
-                                    {user?.preferredCourse || (user as any)?.preferredcourse}
+                                    {fixEncoding(user?.preferredCourse || (user as any)?.preferredcourse)}
                                 </span>
                             )}
                         </div>

@@ -25,9 +25,11 @@ function getInitials(name: string): string {
 }
 
 function getRotulo(modalidade: string): string {
-    if (['Futebol', 'Futebol Society', 'Futebol X1', 'Futsal', 'Handebol'].includes(modalidade)) return 'Artilheiro';
-    if (['Basquetebol', 'Basquete 3x3'].includes(modalidade)) return 'Cestinha';
-    if (['Vôlei', 'Vôlei de Praia'].includes(modalidade)) return 'Maior Pontuador';
+    // Remove o gênero (Masculino/Feminino) para verificar o tipo de esporte
+    const sportBase = modalidade.replace(/ (Masculino|Feminino)$/, '');
+    if (['Futebol', 'Futebol Society', 'Futebol X1', 'Futsal', 'Handebol'].includes(sportBase)) return 'Artilheiro';
+    if (['Basquetebol', 'Basquete 3x3'].includes(sportBase)) return 'Cestinha';
+    if (['Vôlei', 'Vôlei de Praia'].includes(sportBase)) return 'Maior Pontuador';
     return 'Destaque da Rodada';
 }
 
@@ -41,7 +43,8 @@ const ROTULO_COLOR: Record<string, string> = {
 };
 
 function getRotuloColor(modalidade: string): string {
-    return ROTULO_COLOR[getRotulo(modalidade)] ?? '#e30613';
+    const rotulo = getRotulo(modalidade);
+    return ROTULO_COLOR[rotulo] ?? '#e30613';
 }
 
 // ─── Sub-componentes ───────────────────────────────────────────────────────────
@@ -116,9 +119,12 @@ const MelhoresAtletas: FC = () => {
         ]);
 
         const getPoints = (desc: string | undefined, sport: string): number => {
-            if (sport !== 'Basquete 3x3' && sport !== 'Basquetebol') return 1;
-            const m = (desc ?? '').toLowerCase().match(/\+\s*([123])|([123])\s*ponto/);
-            return Number(m?.[1] ?? m?.[2] ?? 1);
+            // Para Basquete e Vôlei, extrai o valor dos pontos da descrição
+            if (sport === 'Basquete 3x3' || sport === 'Basquetebol' || sport === 'Vôlei' || sport === 'Vôlei de Praia') {
+                const m = (desc ?? '').toLowerCase().match(/\+\s*([123])|([123])\s*ponto/);
+                return Number(m?.[1] ?? m?.[2] ?? 1);
+            }
+            return 1;
         };
 
         type RawEvent = { type: string; player?: string; teamId?: string; description?: string };
@@ -132,13 +138,15 @@ const MelhoresAtletas: FC = () => {
             return [];
         };
 
-        type Stat = { name: string; institution: string; course: string; sport: string; value: number };
-        const bySport = new Map<string, Map<string, Stat>>();
+        type Stat = { name: string; institution: string; course: string; sport: string; category: string; value: number };
+        // Agora agrupamos por esporte + categoria (gênero)
+        const bySportAndCategory = new Map<string, Map<string, Stat>>();
 
         matches
             .filter((m) => m.status === 'finished' && supportedSports.has(m.sport))
             .forEach((match) => {
-                const sportMap: Map<string, Stat> = bySport.get(match.sport) ?? new Map<string, Stat>();
+                const sportCategoryKey = `${match.sport}::${match.category}`;
+                const sportMap: Map<string, Stat> = bySportAndCategory.get(sportCategoryKey) ?? new Map<string, Stat>();
                 parseEvents(match.events).forEach((ev) => {
                     if (!ev.player || !ev.teamId) return;
                     if (!['goal', 'penalty_scored', 'shootout_scored'].includes(ev.type)) return;
@@ -146,21 +154,23 @@ const MelhoresAtletas: FC = () => {
                     const key = `${ev.player.toLowerCase()}::${team.course.toLowerCase()}::${(team.faculty ?? '').toLowerCase()}`;
                     const inc = getPoints(ev.description, match.sport);
                     const cur = sportMap.get(key);
-                    if (!cur) sportMap.set(key, { name: ev.player, institution: team.faculty ?? '', course: team.course, sport: match.sport, value: inc });
+                    if (!cur) sportMap.set(key, { name: ev.player, institution: team.faculty ?? '', course: team.course, sport: match.sport, category: match.category, value: inc });
                     else cur.value += inc;
                 });
-                bySport.set(match.sport, sportMap);
+                bySportAndCategory.set(sportCategoryKey, sportMap);
             });
 
         const result: AtletaDestaque[] = [];
 
-        bySport.forEach((playersMap, sport) => {
+        bySportAndCategory.forEach((playersMap) => {
             const top = Array.from(playersMap.values()).sort((a, b) => b.value !== a.value ? b.value - a.value : a.name.localeCompare(b.name))[0];
             if (!top || top.value <= 0) return;
-            const isBall = sport === 'Basquete 3x3' || sport === 'Basquetebol';
-            const isVolley = sport === 'Vôlei' || sport === 'Vôlei de Praia';
+            const isBall = top.sport === 'Basquete 3x3' || top.sport === 'Basquetebol';
+            const isVolley = top.sport === 'Vôlei' || top.sport === 'Vôlei de Praia';
             const unit = isBall || isVolley ? (top.value === 1 ? 'ponto' : 'pontos') : (top.value === 1 ? 'gol' : 'gols');
-            result.push({ nome: top.name, curso: top.course, modalidade: sport, valor: `${top.value} ${unit}` });
+            // Adiciona o gênero ao nome da modalidade
+            const modalidadeComGenero = `${top.sport} ${top.category}`;
+            result.push({ nome: top.name, curso: top.course, modalidade: modalidadeComGenero, valor: `${top.value} ${unit}` });
         });
 
         featuredAthletes.forEach((fa) => {
@@ -311,7 +321,9 @@ const MelhoresAtletas: FC = () => {
                                 {lideres.map((atleta, i) => {
                                     const rotulo = atleta.isManual ? 'Destaque da Rodada' : (atleta.rotulo ?? getRotulo(atleta.modalidade));
                                     const rotuloColor = atleta.isManual ? '#8b5cf6' : (ROTULO_COLOR[rotulo] ?? getRotuloColor(atleta.modalidade));
-                                    const emoji = SPORT_ICONS[atleta.modalidade] ?? '🏅';
+                                    // Remove o gênero para buscar o emoji correto
+                                    const sportBase = atleta.modalidade.replace(/ (Masculino|Feminino)$/, '');
+                                    const emoji = SPORT_ICONS[sportBase] ?? '🏅';
                                     return (
                                         <div
                                             key={`${atleta.modalidade}-${atleta.nome}-${i}`}
