@@ -1,4 +1,4 @@
-import { useState, useEffect, type FC } from "react";
+import { useState, useEffect, useMemo, type FC } from "react";
 import { useNavigate } from "react-router-dom";
 import { useNotification } from "../NotificationContext";
 import {
@@ -42,6 +42,30 @@ const MatchTimeline: FC<MatchTimelineProps> = ({ matchId }) => {
     deleteMatch,
     deleteScheduledMatches,
   } = useData();
+
+  // Filtrar apenas cursos que têm atletas cadastrados
+  const coursesWithAthletes = useMemo(() => {
+    return coursesList.filter(course => {
+      // Verificar se existe pelo menos um atleta para este curso
+      return athletes.some(athlete => {
+        const athleteCourseName = athlete.course.split(' - ')[0].trim().toLowerCase();
+        const courseName = course.split(' - ')[0].trim().toLowerCase();
+        
+        // Também verificar instituição se disponível
+        const athleteInst = (athlete.institution || '').toLowerCase().trim();
+        const courseInst = course.split(' - ')[1]?.trim().toLowerCase() || '';
+        
+        const courseMatch = athleteCourseName === courseName || 
+                           athlete.course.toLowerCase().trim() === course.toLowerCase().trim();
+        
+        const instMatch = !courseInst || !athleteInst || 
+                         athleteInst.includes(courseInst) || 
+                         courseInst.includes(athleteInst);
+        
+        return courseMatch && instMatch;
+      });
+    });
+  }, [coursesList, athletes]);
 
   const MVP_ELIGIBLE_SPORTS = new Set([
     "Basquetebol",
@@ -657,47 +681,49 @@ const MatchTimeline: FC<MatchTimelineProps> = ({ matchId }) => {
     const normalizedAthleteInst = normalize(athleteInst);
     const normalizedTeamFaculty = normalize(teamFaculty);
 
+    // Extrair apenas o nome do curso (sem instituição) para comparação
+    const athleteCourseName = normalizedAthleteCourse.split(' - ')[0].trim();
+    const teamCourseName = normalizedTeamCourse.split(' - ')[0].trim();
+
     // Especial para FEFESP / Educação Física
     const isFefespTeam = 
       teamCourse.includes("fefesp") ||
-      teamCourse.includes("educação física") ||
-      teamCourse.includes("educacao fisica") ||
-      teamName.includes("fefesp") ||
-      teamName.includes("educação física");
+      (teamCourse.includes("educação física") || teamCourse.includes("educacao fisica")) && 
+      (teamCourse.includes("unisanta") || teamFaculty.includes("unisanta") || teamName.includes("unisanta"));
 
     const isFefespAthlete = 
       athleteCourse.includes("fefesp") ||
-      athleteCourse.includes("educação física") ||
-      athleteCourse.includes("educacao fisica") ||
-      athleteInst.includes("fefesp");
+      ((athleteCourse.includes("educação física") || athleteCourse.includes("educacao fisica")) && 
+       (athleteInst.includes("fefesp") || athleteInst.includes("unisanta")));
 
     if (isFefespTeam && isFefespAthlete) {
-      // Match especial para FEFESP
+      // Match especial para FEFESP - deve ser da mesma instituição (Unisanta)
+      const sameInstitution = 
+        (athleteInst.includes("fefesp") || athleteInst.includes("unisanta")) &&
+        (teamFaculty.includes("unisanta") || teamCourse.includes("unisanta") || teamName.includes("unisanta"));
+      
+      if (!sameInstitution) return false;
+      
       const sameSport = athleteHasSport(athlete, selectedMatch.sport);
       const athleteSex = (athlete as { sex?: string }).sex;
       const sameSex = !athleteSex || normalizeSex(athleteSex) === normalizeSex(selectedMatch.category);
       return sameSport && sameSex;
     }
 
-    // Para outros cursos: match EXATO ou o curso do atleta começa com o curso do time
-    // Exemplos válidos:
-    // - Time: "Engenharia" | Atleta: "Engenharia" ✅
-    // - Time: "Engenharia" | Atleta: "Engenharia - Unisanta" ✅
-    // - Time: "Medicina" | Atleta: "Biomedicina" ❌
+    // Comparação de curso - precisa ser exata
     const courseMatch = 
+      // Match exato do nome do curso (sem instituição)
+      athleteCourseName === teamCourseName ||
+      // Match completo (com instituição)
       normalizedAthleteCourse === normalizedTeamCourse ||
-      normalizedAthleteCourse === normalizedTeamCourse + ' unisanta' ||
-      normalizedAthleteCourse === normalizedTeamCourse + ' unisantos' ||
-      normalizedAthleteCourse === normalizedTeamCourse + ' unimes' ||
-      normalizedAthleteCourse === normalizedTeamCourse + ' unilus' ||
-      normalizedAthleteCourse === normalizedTeamCourse + ' esamc' ||
-      normalizedAthleteCourse === normalizedTeamCourse + ' unaerp' ||
-      normalizedAthleteCourse === normalizedTeamCourse + ' unifesp' ||
-      normalizedAthleteCourse.startsWith(normalizedTeamCourse + ' - ') ||
-      normalizedAthleteCourse.startsWith(normalizedTeamCourse + '-');
+      // Atleta tem curso completo, time tem só o nome
+      athleteCourseName === normalizedTeamCourse ||
+      // Time tem curso completo, atleta tem só o nome
+      normalizedAthleteCourse === teamCourseName;
     
+    // Comparação de instituição - deve ser da mesma instituição
     const facultyMatch =
-      !teamFaculty || // Se não tem faculdade no time, aceita qualquer instituição
+      !teamFaculty || // Se time não especifica instituição, aceita (partidas antigas)
       normalizedAthleteInst === normalizedTeamFaculty ||
       normalizedAthleteInst.includes(normalizedTeamFaculty) || 
       normalizedTeamFaculty.includes(normalizedAthleteInst);
@@ -4282,7 +4308,7 @@ const MatchTimeline: FC<MatchTimelineProps> = ({ matchId }) => {
                         }}
                       >
                         <option value="">Selecione a Equipe A</option>
-                        {coursesList.map((c) => (
+                        {coursesWithAthletes.map((c) => (
                           <option key={c} value={c}>
                             {c}
                           </option>
@@ -4361,7 +4387,7 @@ const MatchTimeline: FC<MatchTimelineProps> = ({ matchId }) => {
                         }}
                       >
                         <option value="">Selecione a Equipe B</option>
-                        {coursesList.filter((c) => c !== newMatchForm.teamA).map((c) => (
+                        {coursesWithAthletes.filter((c) => c !== newMatchForm.teamA).map((c) => (
                           <option key={c} value={c}>
                             {c}
                           </option>
